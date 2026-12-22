@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planificador</title>
+<meta name="theme-color" content="#12121c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<script>if (/[?&]app/.test(location.search)) { try { const v = localStorage.getItem('planner.ver'); if (v === 'proyecto' || v === 'jardin') location.replace(v + '/index.html'); } catch (e) {} }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=Figtree:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}body{min-height:100vh;background:#12121c radial-gradient(900px 640px at 20% 0%,#3b4058,transparent 72%) no-repeat;color:#f7f0e5;font:16px/1.5 Figtree,'Segoe UI',system-ui,sans-serif;display:grid;align-content:center;padding:36px clamp(18px,5vw,80px)}
+header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;max-width:1240px;width:100%;margin:0 auto 30px}h1{font:400 clamp(32px,4vw,54px)/1.08 'DM Serif Text',Georgia,serif}header p{color:rgba(247,240,229,.76);margin-top:8px}
+.lang{display:flex;gap:2px;padding:4px;border-radius:99px;background:rgba(255,255,255,.1);flex:none}.lang button{border:0;background:none;color:inherit;font:600 13px Figtree,sans-serif;padding:6px 13px;border-radius:99px;cursor:pointer}.lang .on{background:#d3e9d8;color:#25332f}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px;max-width:1240px;width:100%;margin:auto}
+.two a{display:block;color:inherit;text-decoration:none;border-radius:26px;overflow:hidden;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 30px 50px -20px rgba(0,0,0,.7);transition:background .2s}.two a:hover{background:rgba(255,255,255,.12)}a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.pv{height:clamp(220px,36vh,330px);position:relative;overflow:hidden;display:block}.tx{display:block;padding:20px 24px 24px}.tx b{display:block;font:400 30px/1.15 'DM Serif Text',serif}.tx span{color:rgba(247,240,229,.78)}.gd b{font-family:'Instrument Serif',serif;font-size:36px}
+.va{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:.8fr 1fr 1fr;gap:9px;padding:18px}.va i{border-radius:13px;background:linear-gradient(172deg,#625f7b,#4e536b 30%,#3f5b63 64%,#466459);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}.va i:nth-child(1){grid-column:span 2}.va i:nth-child(2){grid-column:span 2;background:repeating-linear-gradient(90deg,#d3e9d8 0 21%,transparent 21% 26.300%)}.va i:nth-child(5){grid-row:span 2;grid-column:3/5;grid-row:2/4;display:grid;place-items:center}.va svg{height:86%}.va i:nth-child(6){grid-column:1}.va i:nth-child(7){grid-column:2}
+.vb svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+</head>
+<body>
+<header><div><h1 data-t="0"></h1><p data-t="1"></p></div><div class="lang" role="group"><button data-l="es">Español</button><button data-l="en">English</button></div></header>
+<main class="two">
+<a href="proyecto/index.html" data-ver="proyecto"><span class="pv va" aria-hidden="true"><i></i><i></i><i></i><i></i><i><svg viewBox="-100 -100 200 200"><circle r="92" fill="none" stroke="#fff" stroke-opacity=".5"/><g id="pie"></g></svg></i><i></i><i></i></span><span class="tx"><b data-t="2"></b><span data-t="3"></span></span></a>
+<a href="jardin/index.html" data-ver="jardin" class="gd"><span class="pv vb" aria-hidden="true"><svg viewBox="0 0 600 330" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#3b3a86"/><stop offset=".55" stop-color="#b4629a"/><stop offset=".85" stop-color="#ffb072"/></linearGradient></defs><rect width="600" height="330" fill="url(#g)"/><circle cx="455" cy="176" r="34" fill="#ffd976"/><path d="M0 196Q150 130 300 186T600 160V330H0Z" fill="#8a5a98"/><path d="M0 236Q160 190 330 232T600 214V330H0Z" fill="#6b4a86"/><path d="M0 268Q180 232 340 262T600 250V330H0Z" fill="#33465a"/><g id="fl"></g></svg></span><span class="tx"><b data-t="4"></b><span data-t="5"></span></span></a>
+</main>
+<script>
+const TX = { es: ['Tu planificador, en dos versiones', 'Comparten los mismos datos: lo que marques en una aparece en la otra.', 'Proyecto tú', 'Paneles de cristal y todo tu año en una pantalla.', 'Jardín', 'Un paisaje que florece con cada hábito que cumples.'], en: ['Your planner, two ways', 'They share the same data: whatever you tick in one shows up in the other.', 'Project you', 'Glass panels and your whole year on one screen.', 'Garden', 'A landscape that blooms with every habit you keep.'] };
+let S = null; try { S = JSON.parse(localStorage.getItem('planner.v1')); } catch (e) {}
+let L = (S && S.settings && S.settings.lang) || ((navigator.language || 'es').startsWith('es') ? 'es' : 'en');
+const show = () => { document.documentElement.lang = L; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = TX[L][e.dataset.t]; }); document.querySelectorAll('[data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === L); b.setAttribute('aria-pressed', b.dataset.l === L); }); };
+document.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => { L = b.dataset.l; if (S && S.settings) { S.settings.lang = L; localStorage.setItem('planner.v1', JSON.stringify(S)); } show(); }; });
+document.querySelectorAll('[data-ver]').forEach(a => a.addEventListener('click', () => { try { localStorage.setItem('planner.ver', a.dataset.ver); } catch (e) {} }));
+const C = ['#f6c98a', '#8fb0f0', '#b79ae8', '#8cc98a', '#5fc4b8', '#5c86e6', '#ef7f5a'], V = [62, 60, 44, 66, 50, 40, 30], pt = (r, a) => (r * Math.sin(a)).toFixed(1) + ' ' + (-r * Math.cos(a)).toFixed(1), k = Math.PI * 2 / 7;
+document.getElementById('pie').innerHTML = V.map((v, i) => `<path d="M0 0L${pt(v * 1.3, i * k)}A${v * 1.3} ${v * 1.3} 0 0 1 ${pt(v * 1.3, (i + 1) * k)}Z" fill="${C[i]}"/>`).join('');
+document.getElementById('fl').innerHTML = [[70, 292, '#ff9f7c'], [130, 304, '#b9a8ff'], [205, 290, '#ffcf78'], [290, 306, '#ff9fc0'], [370, 292, '#8ee0da'], [450, 304, '#e6aef0'], [530, 290, '#9db4ff']].map(([x, y, c]) => `<g transform="translate(${x} ${y})"><path d="M0 0V-44" stroke="#5fae78" stroke-width="4"/>${[0, 60, 120, 180, 240, 300].map(d => `<ellipse cy="-9" rx="7" ry="10" fill="${c}" transform="translate(0 -46) rotate(${d})"/>`).join('')}<circle cy="-46" r="5" fill="#ffd45e"/></g>`).join('');
+show(); if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

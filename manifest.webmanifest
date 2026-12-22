@@ -1,0 +1,19 @@
+{
+  "name": "Planificador",
+  "short_name": "Planner",
+  "description": "Planificador personal: hábitos, tareas, diario, gimnasio, dinero y viajes.",
+  "id": "./",
+  "start_url": "./index.html?app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12121c",
+  "theme_color": "#12121c",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
