@@ -1,15 +1,18 @@
-/* Invierno: el árbol del día (una red con curvas de nivel) y el mapa de relieve de los últimos meses. */
+/* Invierno: la escena de la portada, viva (árbol, sol, agua y curvas de nivel), y el mapa de relieve de los últimos meses. */
 (function () {
   const P = window.P, TAU = Math.PI * 2, $$ = P.$$;
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), ease = u => 1 - (1 - u) ** 3, mix = (a, b, u) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * u), css = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a === undefined ? 1 : a})`;
+
+  /* la luz de cada hora; el atardecer es el dibujo de la portada */
   const PAL = {
-    dawn: { sky: ['#c3d6d9', '#e6e4d8', '#f3caa6'], glow: '255,206,150', sun: '#fff3dc', snow: ['#f4eae0', '#a9c4c8'], ln: '31,75,85', wood: '#4b3022', lit: '#cf6f1e' },
-    day: { sky: ['#cfe0dc', '#e3ebe1', '#f3ecd6'], glow: '255,240,196', sun: '#fffdf2', snow: ['#fbf8ef', '#bcd2d3'], ln: '31,75,85', wood: '#50382a', lit: '#d07420' },
-    dusk: { sky: ['#bccfca', '#e5dec5', '#f3b679'], glow: '255,178,92', sun: '#ffedc4', snow: ['#f1d0ac', '#7fa6ab'], ln: '27,62,71', wood: '#3e261b', lit: '#cc6416' },
-    night: { sky: ['#0f2a33', '#173a45', '#24525d'], glow: '190,220,216', sun: '#eef3e6', snow: ['#3d6d77', '#163c46'], ln: '196,222,216', wood: '#a9c0bd', lit: '#f0a850' }
-  };
-  P.lightNow = h => { if (h === undefined) h = new Date().getHours() + new Date().getMinutes() / 60; return h < 6.5 || h >= 19 ? 'night' : h < 9.5 ? 'dawn' : h < 15.5 ? 'day' : 'dusk'; };
-  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), hx = (c, a) => `rgba(${rgb(c).join(',')},${a})`, ease = u => 1 - (1 - u) ** 3;
-  const bez = (a, b, c, d, n) => Array.from({ length: n }, (_, i) => { const u = (i + 1) / n, v = 1 - u; return [0, 1].map(k => v * v * v * a[k] + 3 * v * v * u * b[k] + 3 * v * u * u * c[k] + u * u * u * d[k]); });
+    night: ['#0f2a33', '#1b424d', '#3d5f60', '#3a686e', '#1d4650', '#0f2d36', '#16343c', '#b4c6c0', '#7d9c9b', '#f3a94e', '#eef3e6', '#a9cfc9', '#cfe4dd'],
+    dawn: ['#b9cfd2', '#e8dfd0', '#f4b78c', '#eec9ae', '#8fb0b4', '#3b6c78', '#8f8678', '#38211a', '#7a675a', '#e07f26', '#fff3dc', '#ffcf9a', '#17383f'],
+    day: ['#b5d0cb', '#dfe4cf', '#f3cd94', '#ecd6ac', '#8ab0b1', '#35707a', '#938a70', '#38211a', '#7a675a', '#e07f26', '#fffbe6', '#ffeab4', '#17383f'],
+    dusk: ['#b4c9c4', '#e2dabd', '#f2a258', '#f0c79d', '#7ba0a4', '#2f626d', '#8c7f68', '#38211a', '#7a675a', '#e57f20', '#fff0c8', '#ffc070', '#17383f']
+  }, HRS = [[5.6, 'night'], [7, 'dawn'], [9.5, 'dawn'], [11.5, 'day'], [14, 'day'], [16.2, 'dusk'], [18.8, 'dusk'], [20.2, 'night']];
+  for (const k in PAL) PAL[k] = PAL[k].map(rgb);
+  const palAt = h => { let i = HRS.findIndex(x => h < x[0]); if (i < 1) return { c: PAL.night, n: 1 }; const [a, p] = HRS[i - 1], [b, q] = HRS[i], u = (h - a) / (b - a); return { c: PAL[p].map((x, k) => mix(x, PAL[q][k], u)), n: (p === 'night' ? 1 - u : 0) + (q === 'night' ? u : 0) }; };
+  P.lightNow = h => { if (h === undefined) h = new Date().getHours() + new Date().getMinutes() / 60; return h < 6.3 || h >= 19.5 ? 'night' : h < 10.5 ? 'dawn' : h < 15.1 ? 'day' : 'dusk'; };
 
   /* curvas de nivel de una rejilla: emite los tramos de cada celda */
   const contour = (F, nx, ny, st, lv, put) => {
@@ -22,67 +25,125 @@
   const strokeAll = (c, S) => { c.beginPath(); S.forEach(s => { for (let z = 0; z < s.length; z += 2) { c.moveTo(s[z][0], s[z][1]); c.lineTo(s[z + 1][0], s[z + 1][1]); } }); c.stroke(); };
   const fit = (cv, W, H) => { const k = Math.min(2, devicePixelRatio || 1), w = Math.round(W * k), h = Math.round(H * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); return c; };
 
-  /* ---------- el árbol ---------- */
-  /* áreas abiertas en abanico y cada cosa junto a la suya; se separan hasta que ningún nombre se pisa */
-  const place = (G, W, H) => {
-    const nar = W < 620, cx = W / 2, gy = H * .87, ty = H * .64, A0 = -Math.PI * .985, AR = Math.PI * .97, big = [...G].sort((a, b) => b.kids.length - a.kids.length), ord = []; big.forEach((h, i) => (i % 2 ? ord.push(h) : ord.unshift(h)));
-    const wt = ord.map(h => 1.1 + h.kids.length), tot = wt.reduce((a, b) => a + b, 0), B = []; let ac = A0;
-    ord.forEach((h, q) => {
-      const an = (wt[q] / tot) * AR, m = ac + an / 2; h.p = [cx + Math.cos(m) * W * (nar ? .27 : .2), ty + Math.sin(m) * H * .27 - 14]; B.push({ o: h, w: nar ? 74 : 92, h: 34, dy: 0 });
-      h.kids.forEach((k, i) => { const z = ac + an * ((i + .5) / h.kids.length), f = i % 2 ? .35 : .45; k.p = [cx + Math.cos(z) * W * (nar ? f + .02 : f), ty + Math.sin(z) * H * (f + .13) - 8]; k.r = nar ? 14 : 15; B.push({ o: k, w: nar ? 38 : Math.min(112, Math.max(52, k.n.length * 6.4 + 8)), h: nar ? 38 : k.n.length > 17 ? 68 : 54, dy: nar ? 0 : k.n.length > 17 ? 17 : 11 }); }); ac += an;
-    });
-    B.forEach(b => (b.t = [...b.o.p]));
-    for (let it = 0; it < 360; it++) {
-      B.forEach(b => { b.o.p[0] += (b.t[0] - b.o.p[0]) * .012; b.o.p[1] += (b.t[1] - b.o.p[1]) * .012; });
-      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j], p = a.o.p, r = b.o.p, ox = (a.w + b.w) / 2 + 5 - Math.abs(p[0] - r[0]), oy = (a.h + b.h) / 2 + 3 - Math.abs(p[1] + a.dy - r[1] - b.dy); if (ox <= 0 || oy <= 0) continue; if (ox < oy * 1.5) { const s = (p[0] < r[0] ? -1 : 1) * ox * .27; p[0] += s; r[0] -= s; } else { const s = (p[1] < r[1] ? -1 : 1) * oy * .27; p[1] += s; r[1] -= s; } }
-      B.forEach(b => { const p = b.o.p; p[0] = P.clamp(p[0], b.w / 2 + 6, W - b.w / 2 - 6); p[1] = P.clamp(p[1], 24, gy - b.h + 4); if (p[1] > ty - 24 && Math.abs(p[0] - cx) < b.w / 2 + 26) p[0] = cx + (p[0] < cx ? -1 : 1) * (b.w / 2 + 26); });
+  /* ---------- la escena ---------- */
+  /* el mismo árbol de la portada: tres ramas madre que se parten en dos. Cada tramo sabe qué puntas alimenta */
+  const grow = D => { const G = []; let tip = 0; const go = (p, a, l, d) => { const i = G.length, s = { p, a, l, d, j: D - d }; G.push(s); s.t0 = tip; if (d) { go(i, -.3, l * .77, d - 1); go(i, .3, l * .77, d - 1); } else tip++; s.t1 = tip; }; [-2, -1.57, -1.14].forEach(a => go(-1, a, 1, D)); return { G, n: tip, D }; };
+  const pose = (T, X, Y, A, off) => { T.G.forEach((s, i) => { const o = off ? off(s, i) : 0, a = s.p < 0 ? s.a + o : A[s.p] + s.a + o, x = s.p < 0 ? 0 : X[s.p], y = s.p < 0 ? 0 : Y[s.p]; A[i] = a; X[i] = x + Math.cos(a) * s.l; Y[i] = y + Math.sin(a) * s.l; }); };
+
+  /* sitio de cada punto: sobre las curvas que rodean la copa, sin que se pisen los nombres */
+  const layout = (S, W, H) => {
+    const o = S.o, n = o.items.length, nar = W < 620, day = o.mode === 'day', L = { W, H, nar, cx: W / 2, hy: H * .7, by: H * .735, cy: H * .44 };
+    L.T = grow(nar ? 5 : 6); const m = L.T.G.length; L.X = new Float32Array(m); L.Y = new Float32Array(m); L.A = new Float32Array(m); pose(L.T, L.X, L.Y, L.A); let x0 = 9, x1 = -9, y0 = 9; for (let i = 0; i < m; i++) { x0 = Math.min(x0, L.X[i]); x1 = Math.max(x1, L.X[i]); y0 = Math.min(y0, L.Y[i]); }
+    L.cw = nar ? W * .62 : Math.min(W * .45, H); L.th = H * (nar ? .4 : .52); L.sx = L.cw / (x1 - x0); L.sy = L.th / -y0; L.lw = Math.min(L.sx, L.sy) / 40;
+    const rx = nar ? [.37, .46] : [.33, .435], ry = day ? [.31, .41] : [.35, .35], B = o.items.map((k, i) => { const z = -Math.PI * 1.03 + ((i + .5) / n) * Math.PI * 1.06, q = n > 9 ? i % 2 : 0, p = [L.cx + Math.cos(z) * W * (day ? rx[q] : nar ? .4 : .34), L.cy + Math.sin(z) * H * ry[q]], lab = !nar || !day; return { k, z, p, t: [...p], w: !lab ? 34 : day ? Math.min(110, Math.max(48, k.n.length * 6.3 + 8)) : nar ? 66 : 92, h: !lab ? 34 : day && k.n.length > 17 ? 66 : 54, dy: !lab ? 0 : day && k.n.length > 17 ? 17 : 12 }; });
+    for (let it = 0; it < 300; it++) {
+      B.forEach(b => { b.p[0] += (b.t[0] - b.p[0]) * .012; b.p[1] += (b.t[1] - b.p[1]) * .012; });
+      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j], p = a.p, r = b.p, ox = (a.w + b.w) / 2 + 5 - Math.abs(p[0] - r[0]), oy = (a.h + b.h) / 2 + 3 - Math.abs(p[1] + a.dy - r[1] - b.dy); if (ox <= 0 || oy <= 0) continue; if (ox < oy * 1.5) { const s = (p[0] < r[0] ? -1 : 1) * ox * .27; p[0] += s; r[0] -= s; } else { const s = (p[1] < r[1] ? -1 : 1) * oy * .27; p[1] += s; r[1] -= s; } }
+      B.forEach(b => { b.p[0] = P.clamp(b.p[0], b.w / 2 + 6, W - b.w / 2 - 6); b.p[1] = P.clamp(b.p[1], 24, L.hy - b.h + 14); });
     }
-    /* cada rama es un hilo que va de la raíz a su punto; juntos forman el tronco */
-    const L = G.flatMap(h => h.kids.map(k => ({ h, k }))).sort((a, b) => Math.atan2(a.k.p[0] - cx, ty + 60 - a.k.p[1]) - Math.atan2(b.k.p[0] - cx, ty + 60 - b.k.p[1])), sp = Math.min(3, (nar ? 26 : 40) / Math.max(1, L.length)), rnd = P.rng(5);
-    L.forEach(({ h, k }, i) => {
-      const o = (i - (L.length - 1) / 2) * sp, b = [cx + o * 1.5, gy], q = [h.p[0] + o * .22, h.p[1]], dx = q[0] - cx, up = [cx + o, ty + 6]; k.o = o; k.pt = [b, ...bez(b, [cx + o * .9, gy - (gy - ty) * .5], up, [cx + o + dx * .2, ty + (q[1] - ty) * .24], 12), ...bez([cx + o + dx * .2, ty + (q[1] - ty) * .24], [cx + o + dx * .45, ty + (q[1] - ty) * .5], [q[0] - dx * .22, q[1] + 12], q, 14)];
-      const e = k.p, a = Math.atan2(e[1] - q[1], e[0] - q[0]), l = Math.hypot(e[1] - q[1], e[0] - q[0]); k.pt.push(...bez(q, [q[0] + dx * .12, q[1] - l * .12], [e[0] - Math.cos(a) * l * .3 - 4, e[1] - Math.sin(a) * l * .3 + 6], e, 12));
-      /* ramitas que salen del punto */
-      k.tw = []; const go = (x, y, len, an, d) => { const X = x + Math.cos(an) * len, Y = y + Math.sin(an) * len; k.tw.push([x, y, X, Y, d]); if (d) [-.42, .38].forEach(z => go(X, Y, len * .74, an + z + (rnd() - .5) * .3, d - 1)); }; const u = Math.atan2(e[1] - ty, (e[0] - cx) * .8); [-.62, 0, .6].forEach(z => go(e[0] + Math.cos(u + z) * k.r, e[1] + Math.sin(u + z) * k.r, nar ? 7 : 10, u + z, 3));
+    L.pt = {}; B.forEach((b, i) => { L.pt[b.k.id] = { p: b.p, z: Math.atan2((b.p[1] - L.cy) / L.th, (b.p[0] - L.cx) / L.cw), a: Math.round((i / n) * L.T.n), b: Math.round(((i + 1) / n) * L.T.n) }; }); L.stars = []; const r = P.rng(8); for (let i = 0; i < 46; i++) L.stars.push([r() * W, r() * H * .5, .5 + r() * .9, r() * 9]); return L;
+  };
+  const sunAt = (L, u) => [L.W * (.5 + (u - .5) * .66), L.hy - L.H * (.06 + .17 * Math.sin(Math.PI * P.clamp(u, 0, 1)))], uOf = h => P.clamp((h - 6) / 17, 0, 1);
+
+  const paint = (el, S, now) => {
+    const L = S.L, { W, H, cx, cy, hy, by, T, X, Y, A } = L, c = fit(S.cv, W, H), { c: C, n: nt } = palAt(S.h), t = now / 1000, g = S.g, px = S.px, py = S.py, par = px === null ? 0 : S.par, LN = C[12], LIT = C[9];
+    /* cielo, estrellas y sol */
+    let q = c.createLinearGradient(0, 0, 0, hy); q.addColorStop(0, css(C[0])); q.addColorStop(.6, css(C[1])); q.addColorStop(1, css(C[2])); c.fillStyle = q; c.fillRect(0, 0, W, hy + 2);
+    if (nt > .05) L.stars.forEach(([x, y, r, z]) => { c.fillStyle = css([238, 243, 230], nt * (.45 + .3 * Math.sin(t * 1.3 + z))); c.beginPath(); c.arc(x - par * 3, y, r, 0, TAU); c.fill(); });
+    const sp = sunAt(L, S.u), sx = sp[0] - par * 5, sy = sp[1], R = Math.max(W * .26, H * .55); S.sun = [sx, sy]; q = c.createRadialGradient(sx, sy, 0, sx, sy, R); q.addColorStop(0, css(C[11], .85 - nt * .35)); q.addColorStop(.35, css(C[11], .24)); q.addColorStop(1, css(C[11], 0)); c.fillStyle = q; c.fillRect(0, 0, W, hy + 2);
+    const sr = L.nar ? 13 : 17; c.fillStyle = css(C[10]); c.beginPath(); c.arc(sx, sy, sr * (1 + .03 * Math.sin(t * 1.1)), 0, TAU); c.fill();
+    /* lomas, con su relieve */
+    [[.075, 2.1, .4, 8, .45], [.05, 3.4, 2.2, 14, 1]].forEach(([a, f, ph, pp, al], z) => { const Yh = x => hy - H * a * (.55 + .45 * Math.sin((x / W) * TAU * f * .5 + ph)) - H * .012; c.beginPath(); c.moveTo(0, hy + 2); for (let x = 0; x <= W + 10; x += 10) c.lineTo(x, Yh(x + par * pp)); c.lineTo(W, hy + 2); c.fillStyle = css(mix(C[6], C[2], z ? 0 : .45), al); c.fill(); if (z) for (let j = 1; j < 4; j++) { c.beginPath(); for (let x = 0; x <= W + 10; x += 10) { const y = Yh(x + par * pp); c[x ? 'lineTo' : 'moveTo'](x, y + (hy - y) * j * .24); } c.lineWidth = 1; c.strokeStyle = css(LN, .16); c.stroke(); } });
+    /* agua: destellos del sol y ondas */
+    q = c.createLinearGradient(0, hy, 0, H); q.addColorStop(0, css(C[3])); q.addColorStop(.4, css(C[4])); q.addColorStop(1, css(C[5])); c.fillStyle = q; c.fillRect(0, hy, W, H - hy);
+    for (let j = 0; j < 13; j++) { const u = j / 13, y = hy + 3 + u * (H - hy), w = (8 + 34 * u) * (.7 + .4 * Math.sin(t * 1.4 + j * 2.1)), x = sx + Math.sin(t * .9 + j * 1.7) * (3 + 10 * u); c.strokeStyle = css(C[10], .55 * (1 - u) * (1 - nt * .4)); c.lineWidth = 1 + u * 1.4; c.beginPath(); c.moveTo(x - w, y); c.lineTo(x + w, y); c.stroke(); }
+
+    /* copa: se mece con el aire y se aparta del ratón */
+    const tl = S.tl || (S.tl = new Float32Array(T.n + 1)), hot = S.hot, fl = [];
+    tl[0] = 0; { const v = new Float32Array(T.n); S.o.items.forEach(k => { const z = L.pt[k.id], n = z.b - z.a, f = (S.v[k.id] || 0) * n; for (let i = z.a; i < z.b; i++) v[i] = P.clamp(f - (i - z.a), 0, 1); const b = S.fl[k.id]; if (b !== undefined) fl.push([z.a, z.b, b]); }); for (let i = 0; i < T.n; i++) tl[i + 1] = tl[i] + v[i]; }
+    const wx = (x, a) => cx + x * L.sx, wy = y => by + y * L.sy;
+    pose(T, X, Y, A, s => { const j = s.j; if (!j) return S.wind * .004; let o = (.0045 * j) * (Math.sin(t * .8 + s.t0 * .045 + j) + .5 * Math.sin(t * 1.9 + s.t0 * .11)) + S.wind * .0065 * j; if (px !== null && j > 1) { const x = wx(X[s.p]), y = wy(Y[s.p]), dx = x - px, dy = y - py, d2 = dx * dx + dy * dy; if (d2 < 12100) o += Math.sign(dx || 1) * .05 * Math.exp(-d2 / 3600) * (dy < 0 ? 1 : -.5); } return o; });
+    const TC = S.tc || (S.tc = document.createElement('canvas')), b = fit(TC, W, H); b.clearRect(0, 0, W, H); b.lineCap = 'round'; const N = 6, Q = {};
+    T.G.forEach((s, i) => {
+      const show = P.clamp(g * (T.D + 1.6) - s.j, 0, 1); if (!show) return; const x0 = s.p < 0 ? cx : wx(X[s.p]), y0 = s.p < 0 ? by : wy(Y[s.p]), x1 = x0 + (wx(X[i]) - x0) * show, y1 = y0 + (wy(Y[i]) - y0) * show, n = s.t1 - s.t0; let l = (tl[s.t1] - tl[s.t0]) / n;
+      if (px !== null && s.d < 3) { const e = (x1 - px) ** 2 + (y1 - py) ** 2; if (e < 8100) l = Math.max(l, .8 * Math.exp(-e / 2400)); }
+      let w = 0; fl.forEach(([a, z, u]) => { if (s.t0 < z && s.t1 > a) w = Math.max(w, Math.exp(-(((s.j / T.D - u * 1.25) * 4.2) ** 2))); }); if (hot) { const z = L.pt[hot]; if (z && s.t0 < z.b && s.t1 > z.a) w = Math.max(w, s.d > 3 ? .45 : .75); }
+      const k = s.d + '|' + Math.round(l * N) + '|' + Math.round(w * 4); (Q[k] = Q[k] || []).push(x0, y0, x1, y1);
     });
-    return { L, cx, gy, ty, nar };
+    Object.keys(Q).sort((a, z) => z[0] - a[0] || a.split('|')[1] - z.split('|')[1]).forEach(k => { const [d, l, w] = k.split('|').map(Number), u = l / N, base = d > 1 ? C[7] : C[8], col = mix(mix(base, LIT, d > 3 ? u * .55 : d > 1 ? u * .8 : u), [255, 186, 92], w / 4 * .85), p = Q[k]; b.strokeStyle = css(col); b.lineWidth = Math.max(L.nar ? .9 : 1, (.55 + d * .62) * L.lw * (d > 4 ? 1.12 : 1)) + (w ? .6 : 0); b.beginPath(); for (let i = 0; i < p.length; i += 4) { b.moveTo(p[i], p[i + 1]); b.lineTo(p[i + 2], p[i + 3]); } b.stroke(); });
+
+    /* reflejo en el agua, a tiras que ondulan */
+    const k = TC.width / W, x0 = Math.max(0, cx - L.cw * .62), ww = Math.min(W, L.cw * 1.24), dep = H - by; c.save(); for (let y = 0; y < dep; y += 2) { const u = y / dep, s = by - (y + 2) * (L.th / dep) * .62; if (s < 0) break; c.globalAlpha = .34 * (1 - u * .75); c.drawImage(TC, x0 * k, s * k, ww * k, Math.max(1, 2 * (L.th / dep) * .62 * k), x0 + Math.sin(t * 1.3 + y * .16) * (1 + u * 6), by + y, ww, 2.3); } c.restore();
+    /* suelo de la orilla */
+    c.fillStyle = css(mix(C[6], C[7], nt > .5 ? 0 : .35), .9); c.beginPath(); c.ellipse(cx, by + 1, L.cw * .2, H * .012, 0, 0, TAU); c.fill();
+
+    /* curvas de nivel: respiran, se abren ante el ratón y las cruza cada onda */
+    const NP = 96, bump = S.bp || (S.bp = new Float32Array(NP)); for (let i = 0; i < NP; i++) { const z = (i / NP) * TAU - Math.PI; bump[i] = 0; S.o.items.forEach(it => { const v = S.v[it.id] || 0; if (v < .02) return; let d = z - L.pt[it.id].z; d = Math.atan2(Math.sin(d), Math.cos(d)); bump[i] += v * Math.exp(-d * d / .02); }); bump[i] = Math.min(1.2, bump[i]); }
+    const push = (x, y) => { let X = x, Y = y; if (px !== null) { const dx = x - px, dy = y - py, d = Math.hypot(dx, dy) || 1, m = 24 * S.pw * Math.exp(-d * d / 6400); X += (dx / d) * m; Y += (dy / d) * m; } S.rip.forEach(r => { const a = (now - r.t) / 1000; if (a < 0) return; const dx = x - r.x, dy = y - r.y, d = Math.hypot(dx, dy) || 1, m = r.m * Math.exp(-(((d - a * 260) / 34) ** 2)) * Math.max(0, 1 - a / 2.4); X += (dx / d) * m; Y += (dy / d) * m; }); return [X, Y]; };
+    c.lineWidth = 1.2; const st = H * .072, K = Math.ceil((W * .56 - L.cw * .5) / st) + 1; for (let r = 0; r < K; r++) { const u = P.clamp(g * (K + 3) - r, 0, 1); if (!u) break; const pts = []; for (let i = 0; i < NP; i++) { const z = (i / NP) * TAU - Math.PI, wb = 1 + .06 * Math.sin(3 * z + 1 + t * .16) + .045 * Math.sin(5 * z + r * .3 - t * .12), e = 1 + bump[i] * .085; pts.push(push(cx + (L.cw * .5 + r * st * (L.nar ? .8 : 1.12)) * wb * e * Math.cos(z), cy + (L.th * .42 + r * st) * wb * e * Math.sin(z))); }
+      c.beginPath(); for (let i = 0; i <= NP; i++) { const a = pts[i % NP], b = pts[(i + 1) % NP], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; i ? c.quadraticCurveTo(a[0], a[1], x, y) : c.moveTo(x, y); } c.strokeStyle = css(LN, (r % 4 === 3 ? .38 : .25) * u * (1 - nt * .25)); c.stroke(); }
+    /* hilo de cada punto a su ramita, y su propia colina */
+    if (g > .7) S.o.items.forEach((it, n) => { const z = L.pt[it.id], v = S.v[it.id] || 0, on = hot === it.id || (S.set && S.set.has(it.id)), al = (g - .7) / .3, tp = L.tips[Math.min(T.n - 1, (z.a + z.b) >> 1)], x = wx(X[tp]), y = wy(Y[tp]), [ax, ay] = z.p; c.strokeStyle = css(v > .5 || on ? LIT : C[8], (on ? .95 : v > .5 ? .7 : .5) * al); c.lineWidth = on ? 2 : 1.1; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + ax) / 2, (y + ay) / 2 - 8, ax, ay); c.stroke(); const e = Math.max(v, on ? .7 : 0); if (e > .04) { const gl = c.createRadialGradient(ax, ay, 0, ax, ay, 46); gl.addColorStop(0, css([255, 178, 84], .5 * e * al)); gl.addColorStop(1, css([255, 178, 84], 0)); c.fillStyle = gl; c.fillRect(ax - 46, ay - 46, 92, 92); c.lineWidth = 1; [22, 30, 39].forEach((r, i) => { const a = P.clamp(e * 3 - i, 0, 1) * (.6 - i * .14) * al; if (a <= 0) return; c.strokeStyle = css(LIT, a); c.beginPath(); for (let w = 0; w <= 28; w++) { const f = (w / 28) * TAU, d = r * (1 + .05 * Math.sin(f * 3 + n + t * .7) + .03 * Math.sin(f * 2 - t * .5)); c[w ? 'lineTo' : 'moveTo'](ax + Math.cos(f) * d, ay + Math.sin(f) * d); } c.stroke(); }); } });
+    c.drawImage(TC, 0, 0, W, H);
+    /* ondas en el agua y chispas de las ramas encendidas */
+    c.save(); c.beginPath(); c.rect(0, hy, W, H - hy); c.clip(); S.wat.forEach(r => { const a = (now - r.t) / 1000; for (let i = 0; i < 3; i++) { const d = a * 46 - i * 9; if (d <= 0) continue; c.strokeStyle = css(C[10], .5 * Math.max(0, 1 - a / 1.8) * (1 - i * .25)); c.lineWidth = 1.1; c.beginPath(); c.ellipse(r.x, r.y, d, d * .3, 0, 0, TAU); c.stroke(); } }); c.restore();
+    S.mo.forEach(m => { const a = m.a / m.l; c.fillStyle = css([255, 196, 110], .9 * Math.sin(Math.PI * a)); c.beginPath(); c.arc(m.x, m.y, m.r, 0, TAU); c.fill(); });
+    /* el anillo rojo: lo que llevas */
+    const rr = sr + (L.nar ? 11 : 15); c.lineCap = 'round'; c.lineWidth = 1.2; c.strokeStyle = 'rgba(222,78,42,.35)'; c.beginPath(); c.arc(sx, sy, rr, 0, TAU); c.stroke(); if (S.ring * g > .005) { c.lineWidth = 3; c.strokeStyle = nt > .5 ? '#ff7a52' : '#de4e2a'; c.beginPath(); c.arc(sx, sy, rr, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, S.ring) * g); c.stroke(); }
+    if (S.sb) S.sb.style.translate = `${sx.toFixed(1)}px ${sy.toFixed(1)}px`;
   };
-  const back = (W, H, o, X) => {
-    const c0 = document.createElement('canvas'), c = fit(c0, W, H), L = PAL[o.light], { cx, gy, ty } = X, g = c.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, L.sky[0]); g.addColorStop(.6, L.sky[1]); g.addColorStop(1, L.sky[2]); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    const sx = W * (.1 + .8 * o.sun), sy = ty + 20 - H * .44 * o.alt, R = Math.max(W * .3, H * .6), q = c.createRadialGradient(sx, sy, 0, sx, sy, R); q.addColorStop(0, `rgba(${L.glow},.9)`); q.addColorStop(.4, `rgba(${L.glow},.2)`); q.addColorStop(1, `rgba(${L.glow},0)`); c.fillStyle = q; c.fillRect(0, 0, W, gy);
-    /* el sol también es relieve: anillos que se abren */
-    c.lineWidth = 1; [26, 60, 84, 112, 146, 186].forEach((r, i) => { c.strokeStyle = o.light === 'night' ? `rgba(238,243,230,${.3 - i * .045})` : `rgba(207,100,30,${.34 - i * .05})`; c.beginPath(); for (let a = 0; a <= 64; a++) { const z = (a / 64) * TAU, d = r * (1 + .025 * i * Math.sin(z * 3 + i)); c[a ? 'lineTo' : 'moveTo'](sx + Math.cos(z) * d, sy + Math.sin(z) * d); } c.stroke(); }); c.fillStyle = L.sun; c.beginPath(); c.arc(sx, sy, 15, 0, TAU); c.fill();
-    /* lomas y suelo, solo con líneas de altura */
-    for (let j = 0; j < 7; j++) { c.beginPath(); for (let x = 0; x <= W; x += 8) { const u = x / W; c[x ? 'lineTo' : 'moveTo'](x, gy - 4 - H * (.105 - j * .015) * (.5 + .34 * Math.sin(u * 5.2 + .7) + .2 * Math.sin(u * 11 + 2)) - (6 - j)); } c.strokeStyle = `rgba(${L.ln},${.1 + j * .025})`; c.stroke(); }
-    const n = c.createLinearGradient(0, gy, 0, H); n.addColorStop(0, L.snow[0]); n.addColorStop(1, L.snow[1]); const mound = (x, j) => gy + 2 + (j * 1.0) ** 1.42 * (H / 130) - 9 * Math.exp(-(((x - cx) / (70 + j * 34)) ** 2)) + Math.sin(x / (90 + j * 16) + j) * (1 + j * .35); c.fillStyle = n; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) c.lineTo(x, mound(x, 0)); c.lineTo(W, H); c.fill();
-    for (let j = 0; j < 9; j++) { c.beginPath(); for (let x = 0; x <= W; x += 8) c[x ? 'lineTo' : 'moveTo'](x, mound(x, j)); c.strokeStyle = `rgba(${L.ln},${.3 - j * .02})`; c.stroke(); }
-    return { c0, sx, sy };
+
+  /* un paso de tiempo; devuelve si todavía hay algo en marcha */
+  const step = (S, now, dt) => {
+    const L = S.L, to = (a, b, k) => (Math.abs(b - a) < .0015 ? b : a + (b - a) * (1 - Math.exp(-dt / k))); let busy = S.g < 1; S.g = Math.min(1, S.g + dt / 1900);
+    S.o.items.forEach(k => { const id = k.id, T = S.to[id] ?? k.f, v = S.v[id] || 0; if (S.fl[id] !== undefined) { S.fl[id] += dt / 900; busy = true; if (S.fl[id] > 1.1) delete S.fl[id]; } if (S.g > .75 && !(S.fl[id] < .55) && v !== T) { S.v[id] = to(v, T, 190); busy = true; } });
+    const r = S.ringT ?? S.o.ring; if (S.ring !== r && S.g > .6) { S.ring = to(S.ring, r, 260); busy = true; } if (S.u !== S.uT) { S.u = S.drag ? S.uT : to(S.u, S.uT, 200); busy = true; } if (S.h !== S.hT) { S.h = S.drag ? S.hT : to(S.h, S.hT, 200); busy = true; }
+    S.wind *= Math.exp(-dt / 700); if (Math.abs(S.wind) < .01) S.wind = 0; S.pw = to(S.pw, S.in ? 1 : 0, 160); if (!S.in && S.pw < .01) S.px = S.py = null; S.par = to(S.par, S.px === null ? 0 : (S.px / L.W - .5) * 2, 260);
+    S.rip = S.rip.filter(x => now - x.t < 2400); S.wat = S.wat.filter(x => now - x.t < 1800);
+    const lit = S.o.items.filter(k => (S.v[k.id] || 0) > .5); if (S.g === 1 && lit.length && S.mo.length < 22 && Math.random() < dt / 700) spark(S, lit[Math.floor(Math.random() * lit.length)].id, 1);
+    S.mo = S.mo.filter(m => { m.a += dt / 1000; m.x += (Math.sin(now / 900 + m.r * 9) * 7 + S.wind * 9) * dt / 1000; m.y -= m.v * dt / 1000; return m.a < m.l; }); return busy || S.rip.length || S.wat.length || S.wind || S.in || S.drag;
   };
-  const drawTree = (el, S, grow) => {
-    const { W, H, o, X, B } = S, c = fit(S.cv, W, H), L = PAL[o.light], st = 6, nx = Math.ceil(W / st) + 1, ny = Math.ceil(H / st) + 1; c.drawImage(B.c0, 0, 0, W, H);
-    const v = k => (S.lit[k.id] ?? 0);
-    /* relieve de la copa: las cosas hechas levantan montaña */
-    const F = new Float32Array(nx * ny), Q = new Float32Array(nx * ny), O = new Uint8Array(nx * ny), src = (p, s, a, lit) => { const R = s * 2.3; for (let j = Math.max(0, Math.floor((p[1] - R) / st)); j <= Math.min(ny - 1, (p[1] + R) / st); j++) for (let i = Math.max(0, Math.floor((p[0] - R) / st)); i <= Math.min(nx - 1, (p[0] + R) / st); i++) { const dx = i * st - p[0], dy = j * st - p[1], an = Math.atan2(dy, dx), d = Math.hypot(dx, dy) / (s * (1 + .08 * Math.sin(an * 2 + s) + .06 * Math.sin(an * 3 + p[0]))), z = a * Math.exp(-d * d), q = j * nx + i; F[q] += z; if (z > Q[q]) { Q[q] = z; O[q] = lit; } } }, s = X.nar ? .7 : 1;
-    o.hubs.forEach(h => src(h.p, 40 * s, .5 * grow, h.kids.length && h.kids.every(k => v(k) > .98) ? 1 : 0)); X.L.forEach(({ k }) => src(k.p, (34 + 8 * v(k)) * s, (.42 + .62 * v(k)) * grow, v(k) > .5 ? 1 : 0));
-    X.L.forEach(({ k }) => { if (v(k) < .05) return; const g = c.createRadialGradient(k.p[0], k.p[1], 0, k.p[0], k.p[1], 62 * s); g.addColorStop(0, hx('#f3a23f', .42 * v(k))); g.addColorStop(1, hx('#f3a23f', 0)); c.fillStyle = g; c.fillRect(k.p[0] - 64, k.p[1] - 64, 128, 128); });
-    [.12, .22, .34, .48, .64, .82, 1].forEach((lv, i) => { const a = [], b = []; contour(F, nx, ny, st, lv, (z, q) => (O[q] ? b : a).push(z)); c.lineWidth = i === 3 ? 1.3 : 1; c.strokeStyle = `rgba(${L.ln},${.16 + i * .04})`; strokeAll(c, a); c.strokeStyle = hx(L.lit, .34 + i * .07); strokeAll(c, b); });
-    /* raíces, tronco y ramas: primero lo pendiente, encima lo encendido */
-    c.lineCap = c.lineJoin = 'round'; const run = (pt, u) => { const n = (pt.length - 1) * u, m = Math.floor(n); c.beginPath(); c.moveTo(pt[0][0], pt[0][1]); for (let i = 1; i <= m; i++) c.lineTo(pt[i][0], pt[i][1]); if (m < pt.length - 1) { const f = n - m, a = pt[m], b = pt[m + 1]; c.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); } c.stroke(); };
-    const roots = (k, u) => { c.beginPath(); const d = k.o || .6; c.moveTo(X.cx + d * 1.5, X.gy - 1); c.quadraticCurveTo(X.cx + d * 2.6, X.gy + H * .035, X.cx + d * 2.6 + Math.sign(d) * (14 + Math.abs(d) * 5) * u, X.gy + H * (.05 + .045 * Math.abs(Math.sin(d * 9)))); c.stroke(); };
-    const w = X.nar ? 1.3 : 1.7; X.L.forEach(({ k }) => { c.strokeStyle = hx(L.wood, .78); c.lineWidth = w; run(k.pt, grow); c.strokeStyle = hx(L.wood, .3); c.lineWidth = 1; roots(k, grow); if (grow > .9) { c.lineWidth = .8; c.strokeStyle = hx(L.wood, .38 * (grow - .9) * 10); c.beginPath(); k.tw.forEach(t => { c.moveTo(t[0], t[1]); c.lineTo(t[2], t[3]); }); c.stroke(); } });
-    X.L.forEach(({ k }) => { const u = v(k); if (u <= 0) return; c.strokeStyle = hx('#f6b25a', .35); c.lineWidth = w + 3; run(k.pt, Math.min(grow, u)); c.strokeStyle = L.lit; c.lineWidth = w + .5; run(k.pt, Math.min(grow, u)); c.lineWidth = 1; roots(k, grow); if (u > .98 && grow > .9) { c.beginPath(); k.tw.forEach(t => { c.moveTo(t[0], t[1]); c.lineTo(t[2], t[3]); }); c.stroke(); } });
-    /* el anillo rojo del sol es el avance del día */
-    c.lineWidth = 2.4; c.strokeStyle = '#d64828'; if (S.ring > 0) { c.beginPath(); c.arc(B.sx, B.sy, 42, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, S.ring) * grow); c.stroke(); } c.lineWidth = 1; c.strokeStyle = 'rgba(214,72,40,.3)'; c.beginPath(); c.arc(B.sx, B.sy, 42, 0, TAU); c.stroke();
+  const spark = (S, id, n) => { const L = S.L, z = L.pt[id]; if (!z) return; for (let i = 0; i < n; i++) { const tp = L.tips[z.a + Math.floor(Math.random() * Math.max(1, z.b - z.a))]; S.mo.push({ x: L.cx + L.X[tp] * L.sx, y: L.by + L.Y[tp] * L.sy, r: .9 + Math.random() * 1.2, v: 9 + Math.random() * 16, a: 0, l: 2.4 + Math.random() * 2.2 }); } };
+  const still = () => P.calm() || document.hidden;
+  const rest = S => { S.g = 1; S.fl = {}; S.o.items.forEach(k => (S.v[k.id] = S.to[k.id] ?? k.f)); S.ring = S.ringT ?? S.o.ring; S.u = S.uT; S.h = S.hT; S.par = S.wind = 0; S.pw = S.in ? 1 : 0; S.rip = []; S.wat = []; S.mo = []; };
+  const kick = el => {
+    const S = el._S; if (!S || !S.L) return; if (still()) { cancelAnimationFrame(S.raf); S.raf = 0; rest(S); return paint(el, S, 4000); } if (S.raf || !S.vis) return; S.last = performance.now();
+    const f = now => { S.raf = 0; if (!el.isConnected || !S.vis) return; if (document.hidden) return; const dt = now - S.last; if (dt < (S.busy ? 12 : 31)) { S.raf = requestAnimationFrame(f); return; } S.last = now; S.busy = step(S, now, Math.min(400, dt)); paint(el, S, now); S.raf = requestAnimationFrame(f); }; S.raf = requestAnimationFrame(f);
   };
-  const tree = el => {
-    const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return; const o = P._tree, key = [W, H, o.light, Math.round(o.sun * 60), o.hubs.map(h => h.n + h.kids.map(k => k.id + k.n.length).join()).join()].join('|'); let S = el._S; const first = !S;
-    if (!S || S.key !== key) { const X = place(o.hubs, W, H); S = el._S = { key, W, H, o, X, B: back(W, H, o, X), cv: el.querySelector('canvas'), lit: S ? S.lit : {}, ring: S ? S.ring : 0 }; }
-    else { const old = {}; S.o.hubs.forEach(h => { old[h.id] = h; h.kids.forEach(k => (old[k.id] = k)); }); o.hubs.forEach(h => { h.p = old[h.id].p; h.kids.forEach(k => Object.assign(k, { p: old[k.id].p, r: old[k.id].r, o: old[k.id].o, pt: old[k.id].pt, tw: old[k.id].tw })); }); S.o = o; S.X.L = o.hubs.flatMap(h => h.kids.map(k => ({ h, k }))); }
-    el.classList.toggle('nar', S.X.nar); const pos = {}; o.hubs.forEach(h => { pos[h.id] = h.p; h.kids.forEach(k => (pos[k.id] = k.p)); }); $$('[data-n]', el).forEach(b => { const p = pos[b.dataset.n]; if (p) { b.style.left = p[0].toFixed(1) + 'px'; b.style.top = p[1].toFixed(1) + 'px'; } });
-    const to = {}, from = { ...S.lit }, r0 = S.ring; o.hubs.forEach(h => h.kids.forEach(k => (to[k.id] = k.f))); const same = !first && Object.keys(to).every(i => (from[i] ?? 0) === to[i]) && r0 === o.ring; cancelAnimationFrame(S.raf); clearTimeout(S.to);
-    const end = () => { S.lit = to; S.ring = o.ring; S.grown = 1; drawTree(el, S, 1); }; if (same || P.calm() || document.hidden) return end();
-    const t0 = performance.now(), D = first ? 1700 : 900, f = now => { if (!el.isConnected) return; const u = P.clamp((now - t0) / D, 0, 1), g = first ? ease(Math.min(1, u * 1.5)) : 1, l = first ? ease(P.clamp(u * 1.6 - .6, 0, 1)) : ease(u); S.lit = {}; for (const i in to) S.lit[i] = (from[i] ?? 0) + (to[i] - (from[i] ?? 0)) * l; S.ring = r0 + (o.ring - r0) * l; drawTree(el, S, g); if (u < 1) S.raf = requestAnimationFrame(f); else { clearTimeout(S.to); end(); } }; f(t0); S.to = setTimeout(() => { cancelAnimationFrame(S.raf); if (el.isConnected) end(); }, D + 400);
+
+  const bind = (el, S) => {
+    const at = e => { const b = el.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }, tell = s => { if (S.out) S.out.textContent = s || S.out.dataset.d; };
+    const heat = id => { if (S.hot === id) return; S.hot = id; $$('[data-n]', el).forEach(b => b.classList.toggle('hot', b.dataset.n === id)); const k = id && S.o.items.find(x => x.id === id); if (!S.drag) tell(k ? S.o.tell(k, S.wk) : S.wk !== undefined && S.o.view ? S.o.view(S.wk).say : ''); kick(el); };
+    el.addEventListener('pointermove', e => {
+      const [x, y] = at(e), L = S.L; if (!L) return; if (S.px !== null) S.wind = P.clamp(S.wind + (x - S.px) * .05, -7, 7); S.px = x; S.py = y; S.in = e.pointerType !== 'touch' || S.drag; const now = performance.now();
+      if (y > L.hy && now - (S.lw || 0) > 130) { S.lw = now; S.wat.push({ x, y, t: now }); } if (S.drag) return; const n = e.target.closest('[data-n]'); if (n) return heat(n.dataset.n);
+      let id = null; if (y < L.by) { let m = 900; L.tips.forEach((i, q) => { const d = (L.cx + L.X[i] * L.sx - x) ** 2 + (L.by + L.Y[i] * L.sy - y) ** 2; if (d < m) { m = d; id = q; } }); } heat(id === null ? null : (S.o.items.find(k => id >= L.pt[k.id].a && id < L.pt[k.id].b) || {}).id || null); kick(el);
+    });
+    el.addEventListener('pointerleave', () => { S.in = false; if (!S.drag) heat(null); kick(el); });
+    el.addEventListener('pointerdown', e => { if (e.target.closest('button') || !S.L) return; const [x, y] = at(e), now = performance.now(); (y > S.L.hy ? S.wat : S.rip).push({ x, y, t: now, m: 15 }); S.wind += x < S.L.cx ? 3 : -3; kick(el); });
+    el.addEventListener('focusin', e => { const n = e.target.closest('[data-n]'); if (n) heat(n.dataset.n); }); el.addEventListener('focusout', () => heat(null));
+    /* arrastrar el sol: horas en Hoy, semanas en Visión */
+    const sb = S.sb = el.querySelector('.sun'); if (!sb) return;
+    const mark = () => { const o = S.o; if (o.view) { sb.setAttribute('aria-valuenow', S.wk ?? o.last); sb.setAttribute('aria-valuetext', o.view(S.wk ?? o.last).say); } else { sb.setAttribute('aria-valuenow', Math.round(S.hT * 10) / 10); sb.setAttribute('aria-valuetext', o.when(S.hT).say); } };
+    S.week = (w, peek) => { const o = S.o; w = w === null ? S.wk ?? o.last : P.clamp(w, 0, o.last); if (!peek) S.wk = w; const v = o.view(w); S.to = v.f; S.ringT = v.ring; if (!S.drag) S.uT = o.u(w); $$('[data-n]', el).forEach(b => { b.style.setProperty('--f', (v.f[b.dataset.n] || 0) * 100 + '%'); b.querySelector('b').textContent = v.txt[b.dataset.n]; }); tell(v.say); S.bk.hidden = S.wk === o.last || S.wk === undefined; mark(); kick(el); };
+    S.hour = h => { S.hT = h; if (!S.drag) S.uT = uOf(h); const w = S.o.when(h); S.set = w.ids; el.dataset.s = P.lightNow(h) === 'night' ? 'night' : P.lightNow(h); $$('[data-n]', el).forEach(b => b.classList.toggle('hot', w.ids.has(b.dataset.n))); tell(w.say); mark(); kick(el); };
+    S.back = () => { S.set = null; S.hT = S.o.h; S.uT = uOf(S.o.h); el.dataset.s = P.lightNow(S.o.h); $$('.hot', el).forEach(b => b.classList.remove('hot')); tell(''); mark(); kick(el); };
+    const uX = x => P.clamp((x / S.L.W - .5) / .66 + .5, 0, 1), move = e => { const o = S.o, u = uX(at(e)[0]); if (o.view) { S.uT = P.clamp(u, o.u(0), o.u(o.last)); const w = Math.round(((S.uT - o.u(0)) / Math.max(.001, o.u(o.last) - o.u(0))) * o.last); if (w !== S.wk) S.week(w); } else { S.uT = u; S.hour(6 + u * 17); } kick(el); };
+    sb.addEventListener('pointerdown', e => { e.preventDefault(); sb.focus({ preventScroll: true }); try { sb.setPointerCapture(e.pointerId); } catch (x) { } S.drag = 1; el.classList.add('drag'); move(e); }); sb.addEventListener('pointermove', e => { if (S.drag) move(e); });
+    const up = () => { if (!S.drag) return; S.drag = 0; el.classList.remove('drag'); if (S.o.view) { S.uT = S.o.u(S.wk ?? S.o.last); kick(el); } else S.back(); }; ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => sb.addEventListener(k, up)); sb.addEventListener('blur', () => { if (!S.o.view && !S.drag) S.back(); });
+    sb.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d) return; e.preventDefault(); if (S.o.view) S.week((S.wk ?? S.o.last) + d); else S.hour(P.clamp(S.hT + d * .5, 6, 23)); }); S.mark = mark;
   };
+  const scene = el => {
+    const W = el.clientWidth, H = el.clientHeight, o = P._scene && P._scene[el.dataset.scene]; if (!W || !H || !o) return; let S = el._S; const first = !S;
+    if (first) { S = el._S = { v: {}, to: {}, fl: {}, rip: [], wat: [], mo: [], g: 0, ring: 0, wind: 0, pw: 0, par: 0, px: null, py: null, vis: true, cv: el.querySelector('canvas') }; S.o = o; S.uT = o.view ? o.u(o.last) : uOf(o.h); S.u = Math.max(0, S.uT - .22); S.h = S.hT = o.h; bind(el, S); new IntersectionObserver(x => { S.vis = x[x.length - 1].isIntersecting; if (S.vis) kick(el); }).observe(el); }
+    S.o = o; S.out = el.querySelector('.sro'); S.bk = el.querySelector('.bk'); const key = [W, H, o.items.map(k => k.id + k.n.length).join()].join('|'); if (S.key !== key) { S.key = key; S.L = layout(S, W, H); S.L.tips = S.L.T.G.map((s, i) => (s.d ? -1 : i)).filter(i => i >= 0); S.tl = null; }
+    el.classList.toggle('nar', S.L.nar); $$('[data-n]', el).forEach(b => { const p = S.L.pt[b.dataset.n]; if (p) { b.style.left = p.p[0].toFixed(1) + 'px'; b.style.top = p.p[1].toFixed(1) + 'px'; } });
+    if (o.view) { if (S.wk > o.last) S.wk = undefined; S.week(S.wk ?? o.last); if (S.wk === o.last) S.out.textContent = S.out.dataset.d; } else { o.items.forEach(k => { const old = S.to[k.id]; if (!first && old !== undefined && k.f > old) { S.fl[k.id] = 0; const p = S.L.pt[k.id].p; if (k.f === 1 && !still()) { S.rip.push({ x: p[0], y: p[1], t: performance.now() + 650, m: 17 }); setTimeout(() => S.L.pt[k.id] && spark(S, k.id, 9), 650); } } S.to[k.id] = k.f; }); if (!S.drag) { S.hT = o.h; S.uT = uOf(o.h); } S.mark(); }
+    kick(el);
+  };
+  P.sceneWeek = w => $$('[data-scene=weeks]').forEach(el => { const S = el._S; if (S && S.week) { S.week(w, true); if (w === null && (S.wk === undefined || S.wk === S.o.last)) S.out.textContent = S.out.dataset.d; } });
+  P.sceneNow = () => $$('[data-scene=weeks]').forEach(el => { const S = el._S; if (S) { S.week(S.o.last); S.out.textContent = S.out.dataset.d; } });
+  document.addEventListener('visibilitychange', () => $$('[data-scene]').forEach(kick));
 
   /* ---------- mapa de relieve: una cresta por señal, una columna por semana ---------- */
   const RAMP = [[0, '#c9dcdc'], [.3, '#dbe7e0'], [.5, '#f1ecd8'], [.7, '#f4d3a0'], [.86, '#eba860'], [1, '#d9742c']], ramp = v => { v = P.clamp(v, 0, 1); for (let i = 1; i < RAMP.length; i++) if (v <= RAMP[i][0]) { const [a, x] = RAMP[i - 1], [b, y] = RAMP[i], u = (v - a) / (b - a), p = rgb(x), q = rgb(y); return p.map((z, k) => z + (q[k] - z) * u); } return rgb(RAMP[RAMP.length - 1][1]); };
@@ -97,10 +158,10 @@
     };
     if (P.calm() || document.hidden || el._seen) { el._seen = 1; return draw(1); } el._seen = 1; const t0 = performance.now(); let raf; const f = now => { if (!el.isConnected) return; const u = P.clamp((now - t0) / 1000, .02, 1); draw(ease(u)); if (u < 1) raf = requestAnimationFrame(f); }; f(t0); setTimeout(() => { cancelAnimationFrame(raf); if (el.isConnected) draw(1); }, 1300);
     const spot = e => { const b = cv.getBoundingClientRect(); return [P.clamp(Math.floor(((e.clientY - b.top) / b.height) * nR), 0, nR - 1), P.clamp(Math.floor(((e.clientX - b.left) / b.width) * nW), 0, nW - 1)]; }, dot = el.querySelector('.rdot'), out = P.$('#rout');
-    cv.addEventListener('pointermove', e => { const M = P._relief, [r, w] = spot(e), R = M.rows[r]; if (!R || !M.weeks[w]) return; dot.style.left = ((w + .5) / nW) * 100 + '%'; dot.style.top = ((r + .5) / nR) * 100 + '%'; dot.hidden = false; out.textContent = M.say(R, w); }); cv.addEventListener('pointerleave', () => { dot.hidden = true; out.textContent = out.dataset.d; });
+    cv.addEventListener('pointermove', e => { const M = P._relief, [r, w] = spot(e), R = M.rows[r]; if (!R || !M.weeks[w]) return; dot.style.left = ((w + .5) / nW) * 100 + '%'; dot.style.top = ((r + .5) / nR) * 100 + '%'; dot.hidden = false; out.textContent = M.say(R, w); if (w !== el._w) P.sceneWeek((el._w = w)); }); cv.addEventListener('pointerleave', () => { dot.hidden = true; out.textContent = out.dataset.d; el._w = null; P.sceneWeek(null); });
     cv.addEventListener('click', e => { const [, w] = spot(e); if (P._relief.weeks[w]) P.jump({ v: 'calendar', d: P._relief.weeks[w], f: '.daycard' }); });
   };
 
   /* monta los dibujos de la vista */
-  P.snowMount = root => $$('[data-topo],[data-relief]', root || document).forEach(el => { const run = () => (el.hasAttribute('data-topo') ? tree(el) : relief(el)); if (!el._ro) { let w = 0, h = 0; el._ro = new ResizeObserver(() => { if (el.clientWidth !== w || el.clientHeight !== h) { w = el.clientWidth; h = el.clientHeight; run(); } }); el._ro.observe(el); w = el.clientWidth; h = el.clientHeight; } run(); });
+  P.snowMount = root => $$('[data-scene],[data-relief]', root || document).forEach(el => { const run = () => (el.dataset.scene ? scene(el) : relief(el)); if (!el._ro) { let w = 0, h = 0; el._ro = new ResizeObserver(() => { if (el.clientWidth !== w || el.clientHeight !== h) { w = el.clientWidth; h = el.clientHeight; run(); } }); el._ro.observe(el); w = el.clientWidth; h = el.clientHeight; } run(); });
 })();
