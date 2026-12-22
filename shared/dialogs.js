@@ -124,7 +124,7 @@
     });
   };
   A.quick = () => P.quickAdd();
-  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && P.S) { e.preventDefault(); if (!document.querySelector('dialog[open]')) P.quickAdd(); } });
+  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && P.S) { e.preventDefault(); if (!document.querySelector('dialog[open],.brz')) P.quickAdd(); } });
 
   /* ---------- ajustes ---------- */
   const curs = ['EUR', 'USD', 'GBP', 'RON', 'MXN', 'ARS', 'COP', 'CLP', 'PEN', 'CHF'];

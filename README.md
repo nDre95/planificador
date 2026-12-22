@@ -1,11 +1,12 @@
 # Planificador
 
-Planificador personal en español e inglés, con dos diseños que comparten los mismos datos.
+Planificador personal en español e inglés, con tres diseños que comparten los mismos datos.
 
 - **Proyecto tú** (`proyecto/`): paneles de cristal. Se abre en Visión, el resumen del año.
 - **Jardín** (`jardin/`): un paisaje donde cada hábito es una flor.
+- **Invierno** (`invierno/`): tu día es un árbol topológico y tus semanas, un relieve; la luz del árbol sigue la hora.
 
-Las dos tienen hábitos, tareas, metas, calendario con cumpleaños, diario, ánimo y estrés, películas, series, libros y música, gimnasio, recetas con macros, dinero, viajes y perfil.
+Las tres tienen hábitos, tareas, metas, calendario con cumpleaños, diario, ánimo y estrés, películas, series, libros y música, gimnasio, recetas con macros, dinero, viajes y perfil.
 
 ## Abrirlo
 

@@ -31,7 +31,9 @@
   P.long = s => { const f = P.fmt(s, { weekday: 'long', day: 'numeric', month: 'long' }); return f[0].toUpperCase() + f.slice(1); };
   P.month = s => { const f = P.fmt(s, { month: 'long', year: 'numeric' }).replace(' de ', ' '); return f[0].toUpperCase() + f.slice(1); };
   P.num = (n, d) => new Intl.NumberFormat(loc(), { maximumFractionDigits: d ?? 1 }).format(n);
-  P.cash = n => new Intl.NumberFormat(loc(), { style: 'currency', currency: S.settings.currency, maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+  /* totales sin céntimos; cada apunte, siempre con dos decimales */
+  const money = (n, d) => new Intl.NumberFormat(loc(), { style: 'currency', currency: S.settings.currency, minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+  P.cash2 = n => money(n, 2); P.cash = n => (n && Math.abs(n) < 1 ? P.cash2(n) : money(Math.round(n) || 0, 0));
   P.slotNow = () => { const h = new Date().getHours(); return h < 13 ? 'morning' : h < 20 ? 'afternoon' : 'evening'; };
   P.slots = ['morning', 'afternoon', 'evening'];
 
@@ -47,25 +49,31 @@
   P.colors = ['blue', 'coral', 'violet', 'sage', 'amber', 'peach', 'orchid', 'rose', 'teal'];
 
   /* ---------- estado ---------- */
-  const blank = () => ({ v: 1, settings: { name: '', lang: P.lang, currency: 'EUR', motto: '', k_motto: 'motto0', booksTarget: 12 }, habits: [], log: {}, tasks: [], goals: [], energy: {}, mood: {}, sleep: {}, stress: {}, tags: {}, journal: {}, breathe: {}, notes: [], media: [], workouts: [], weight: {}, recipes: [], meals: {}, foodGoal: { kcal: 2200, p: 130 }, events: [], trips: [], budgets: {}, profile: { self: {}, focus: '', about: '' }, money: [], vision: [], reviews: {}, badges: {}, countdown: null });
+  const blank = () => ({ v: 1, settings: { name: '', lang: P.lang, currency: 'EUR', motto: '', k_motto: 'motto0', booksTarget: 12 }, habits: [], log: {}, tasks: [], goals: [], energy: {}, mood: {}, sleep: {}, stress: {}, tags: {}, moments: {}, journal: {}, breathe: {}, notes: [], media: [], workouts: [], weight: {}, recipes: [], meals: {}, foodGoal: { kcal: 2200, p: 130 }, events: [], trips: [], budgets: {}, profile: { self: {}, focus: '', about: '' }, money: [], vision: [], reviews: {}, badges: {}, countdown: null });
   function normalize(o) {
     if (!o || typeof o !== 'object' || !o.settings || !Array.isArray(o.habits) || !Array.isArray(o.tasks)) return null;
     const b = blank();
-    for (const k in b) if (o[k] === undefined || (b[k] && Array.isArray(b[k]) !== Array.isArray(o[k]))) o[k] = b[k];
+    for (const k in b) if (o[k] === undefined || (b[k] !== null && (o[k] === null || typeof o[k] !== typeof b[k] || Array.isArray(b[k]) !== Array.isArray(o[k])))) o[k] = b[k]; else if (Array.isArray(b[k])) o[k] = o[k].filter(x => x && typeof x === 'object');
+    /* registros por día: solo fechas y valores posibles */
+    ['log', 'energy', 'mood', 'sleep', 'stress', 'tags', 'moments', 'journal', 'breathe', 'meals'].forEach(k => { for (const d in o[k]) if (!/^\d{4}-\d\d-\d\d$/.test(d) || o[k][d] === null) delete o[k][d]; });
+    const nums = (k, lo, hi) => { for (const d in o[k]) { const v = +o[k][d]; if (v >= lo && v <= hi) o[k][d] = v; else delete o[k][d]; } }; nums('mood', 1, 5); nums('stress', 1, 5); nums('energy', 0, 100); nums('sleep', 0, 24); for (const d in o.mood) o.mood[d] = Math.round(o.mood[d]); for (const d in o.stress) o.stress[d] = Math.round(o.stress[d]);
+    for (const d in o.moments) { const L = Array.isArray(o.moments[d]) ? o.moments[d].filter(x => x && +x.m >= 1 && +x.m <= 5).map(x => Object.assign(x, { m: Math.round(+x.m) })) : []; if (L.length) o.moments[d] = L; else delete o.moments[d]; }
+    const area = (x, z) => { if (!P.areas.includes(x.area)) x.area = z; }; o.habits.forEach(h => area(h, 'growth')); o.tasks.forEach(k => area(k, 'home')); o.goals.forEach(g => { area(g, ''); g.year = +g.year || new Date().getFullYear(); if (g.kind !== 'number' && !Array.isArray(g.ms)) g.ms = []; });
     o.settings = Object.assign(b.settings, o.settings);
     if (!['es', 'en'].includes(o.settings.lang)) o.settings.lang = 'es';
     try { new Intl.NumberFormat('es', { style: 'currency', currency: o.settings.currency }); } catch (e) { o.settings.currency = 'EUR'; }
     o.habits.forEach(h => { h.target = Math.max(1, +h.target || 1); if (!P.colors.includes(h.color)) h.color = 'blue'; if (!P.flowers.includes(h.flower)) h.flower = 'daisy'; });
     const okImg = x => /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(x);
     o.vision = o.vision.filter(x => !x.img || okImg(x.img));
-    o.recipes = o.recipes.filter(x => x && x.id); o.recipes.forEach(x => { if (x.img && !okImg(x.img)) delete x.img; });
+    o.recipes = o.recipes.filter(x => x && x.id); o.recipes.forEach(x => { if (x.img && !okImg(x.img)) delete x.img; if (x.page && !/^https?:\/\//i.test(x.page)) delete x.page; });
+    o.media.forEach(x => { if (x.img && !okImg(x.img) && !(P.okCover && P.okCover(x.img))) delete x.img; });
     o.trips.forEach(x => (x.photos = (x.photos || []).filter(okImg)));
     return o;
   }
   P.save = () => { ver++; if (PREVIEW) return true; try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { P.toast(P.t('full')); return false; } };
   P.load = () => { try { S = normalize(JSON.parse(localStorage.getItem(KEY))); } catch (e) { S = null; } if (!S && PREVIEW) S = P.seed(); ver++; return !!S; };
   P.start = (withExamples, name) => { S = withExamples ? P.seed() : blank(); S.settings.name = name || ''; P.save(); };
-  P.replace = o => { const n = normalize(o); if (!n) return false; S = n; return P.save(); };
+  P.replace = o => { let n = null; try { n = normalize(o); } catch (e) { } if (!n) return false; S = n; return P.save(); };
   P.setLang = l => { P._lang = l; if (S) { S.settings.lang = l; P.save(); } document.documentElement.lang = l; };
   P.change = (fn, undo) => {
     const before = undo ? JSON.stringify(S) : null;
@@ -101,9 +109,13 @@
     return s;
   };
   P.goalVal = g => cached('gv' + g.id, () => (g.value || 0) + P.linkSum(g));
+  /* si el área filtrada se queda sin metas, se quita el filtro */
+  P.goalFilter = () => { if (P.ui.ga && !S.goals.some(g => g.area === P.ui.ga)) P.ui.ga = ''; };
   P.goalPct = g => cached('gp' + g.id, () => g.kind === 'number' ? P.clamp(P.goalVal(g) / (g.target || 1), 0, 1) : g.ms.length ? g.ms.filter(m => m.done).length / g.ms.length : g.achieved ? 1 : 0);
   P.syncGoal = g => { ver++; const p = P.goalPct(g); if (p >= 1 && !g.achieved) { g.achieved = P.today(); return true; } if (p < 1) g.achieved = null; return false; };
   P.goalAmount = (g, v) => (g.unit === '$' ? P.cash(v) : `${P.num(v)}${g.unit || g.k_unit ? ' ' + P.nm(g, 'unit') : ''}`);
+  /* «59 de 100 sesiones»: la unidad va una sola vez */
+  P.goalOf = g => [P.num(P.goalVal(g)), P.goalAmount(g, g.target)];
   P.areaPct = (a, y) => { const gs = S.goals.filter(g => g.area === a && (!y || +g.year === y)); return gs.length ? gs.reduce((s, g) => s + P.goalPct(g), 0) / gs.length : null; };
   P.tasksOn = d => S.tasks.filter(t => t.date === d);
   P.booksDone = y => S.media.filter(b => b.type === 'book' && b.status === 'done' && (!y || (b.logs[0] || '').startsWith(String(y))));
