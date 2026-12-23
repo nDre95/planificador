@@ -3,7 +3,7 @@
   const P = window.P, t = P.t, esc = P.esc, ic = P.icon, A = P.actions;
 
   P.dialog = ({ title, sub, body, ok, cancel, onOk, extra, wide, onMount, locked }) => {
-    const d = document.createElement('dialog'); d.className = 'dlg' + (wide ? ' wide' : '');
+    const d = document.createElement('dialog'); d.className = 'dlg' + (wide ? ' wide' : ''); d.setAttribute('aria-label', title);
     d.innerHTML = `<form method="dialog" novalidate><header><div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${locked ? '' : `<button type="button" class="ibtn" data-x aria-label="${t('close')}">${ic('x')}</button>`}</header><div class="dbody">${body}</div>${ok || extra ? `<footer>${extra || ''}<span class="sp"></span>${locked ? '' : `<button type="button" class="btn ghost" data-x>${esc(cancel || t('cancel'))}</button>`}${ok ? `<button class="btn main">${esc(ok)}</button>` : ''}</footer>` : ''}</form>`;
     document.body.append(d);
     const close = () => { d.classList.add('out'); setTimeout(() => { d.close(); d.remove(); }, P.calm() ? 0 : 180); };
@@ -160,11 +160,11 @@
   };
 
   /* imagen elegida por el usuario -> JPEG reducido, para que quepa en el navegador */
-  P.pickImage = cb => {
+  P.pickImage = (cb, max, q) => {
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
     i.onchange = () => {
       const f = i.files[0]; if (!f) return; const im = new Image(), u = URL.createObjectURL(f);
-      im.onload = () => { const k = Math.min(1, 720 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); cb(c.toDataURL('image/jpeg', .8)); };
+      im.onload = () => { const k = Math.min(1, (max || 720) / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); cb(c.toDataURL('image/jpeg', q || .8)); };
       im.onerror = () => P.toast(t('badimg')); im.src = u;
     };
     i.click();

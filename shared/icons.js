@@ -2,7 +2,7 @@
 (function () {
   const P = (window.P = window.P || {});
   const I = {
-    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    dash: '<rect x="3.500" y="3.500" width="7.500" height="9.500" rx="2"/><rect x="13.500" y="3.500" width="7" height="5.500" rx="2"/><rect x="13.500" y="11.500" width="7" height="9" rx="2"/><rect x="3.500" y="15.500" width="7.500" height="5" rx="2"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>', tree: '<path d="M12 21V12M12 16l-5-6M12 14l5-6M7 10L4 8M7 10l.5-5M17 8l3-1.500M17 8l-.5-4.500M12 12l-.5-7M8 21h8"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', right: '<path d="M5 12h14M13 6l6 6-6 6"/>', left: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     chevl: '<path d="M14.5 6l-6 6 6 6"/>', chevr: '<path d="M9.5 6l6 6-6 6"/>', chevd: '<path d="M6 9.5l6 6 6-6"/>', dchev: '<path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/>',
     dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/>', edit: '<path d="M4 20l1-4.5L16.5 4a2 2 0 013 0l.5.5a2 2 0 010 3L8.500 19 4 20z"/>',

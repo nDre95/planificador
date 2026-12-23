@@ -16,7 +16,7 @@
     const S = P.S, T = P.today(), L = last(30), sl = P.sleepOn(T), low = last(5).filter(d => S.mood[d]).length >= 4 && last(5).every(d => !S.mood[d] || S.mood[d] <= 2), ins = P.insights();
     const W = 560, H = 190, x = i => 30 + (i / 29) * (W - 44), yy = v => 12 + (1 - (v - 1) / 4) * (H - 42), path = o => { let s = '', pen = false; L.forEach((d, i) => { if (o[d]) { s += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + yy(o[d]).toFixed(1); pen = true; } }); return s; };
     const has = L.some(d => S.mood[d] || S.stress[d]);
-    return P.head(t('wellbeing'), t('wb_s')) + `${P.moodMap(U)}<div class="split even"><section class="panel checkin"><h2>${t('wb_today')}</h2>${P.moodPick(T)}
+    return P.head(t('wellbeing'), t('wb_s')) + `${P.moodMap(U)}${P.songList()}<div class="split even"><section class="panel checkin"><h2>${t('wb_today')}</h2>${P.moodPick(T)}
 <div class="fld"><span>${t('stress')}</span><div class="stress" role="group" aria-label="${t('stress')}">${[1, 2, 3, 4, 5].map(n => `<button class="${S.stress[T] >= n ? 'on' : ''} ${S.stress[T] === n ? 'cur' : ''}" data-a="stress" data-n="${n}" aria-pressed="${S.stress[T] === n}"><i style="--n:${n}"></i>${t('st' + n)}</button>`).join('')}</div></div>
 <div class="frow"><label class="fld"><span>${t('energy')} <b class="tn" id="wen">${S.energy[T] ?? 50}%</b></span><input type="range" class="rng" min="0" max="100" step="5" value="${S.energy[T] ?? 50}" style="--v:${S.energy[T] ?? 50}%" data-i="wen" data-c="wen"></label><div class="fld"><span>${t('hsleep')}</span><div class="step"><button class="ibtn" data-a="sleep" data-n="-0.5" aria-label="−">${ic('minus')}</button><b class="tn">${sl ? P.num(sl) : '–'}</b><button class="ibtn" data-a="sleep" data-n="0.5" aria-label="+">${ic('plus')}</button></div></div></div>
 <div class="fld"><span>${t('wb_tags')}</span><div class="kinds">${P.tagList.map(g => { const on = (S.tags[T] || []).includes(g); return `<button class="chip ${on ? 'on' : ''}" data-a="tag" data-v="${g}" aria-pressed="${on}">${t('tg_' + g)}</button>`; }).join('')}</div></div>${low ? `<p class="care">${t('wb_streak')}</p>` : S.stress[T] >= 4 ? `<p class="care">${t('wb_high')}</p>` : ''}</section>
@@ -29,7 +29,7 @@
   A['in:wen'] = el => { P.$('#wen').textContent = el.value + '%'; el.style.setProperty('--v', el.value + '%'); }; A['ch:wen'] = el => P.change(s => { s.energy[P.today()] = +el.value; });
 
   /* ================= VIAJES ================= */
-  const spent = x => P.S.money.filter(m => m.type === 'out' && (m.trip === x.id || (!m.trip && m.cat === 'travel' && x.from && m.date >= x.from && m.date <= (x.to || x.from)))).reduce((a, m) => a + m.amount, 0);
+  const spent = P.tripSpent;
   const when = x => { const T = P.today(); if (!x.from) return ''; const n = P.diff(T, x.from); return (x.to || x.from) < T ? '' : n <= 0 ? t('tr_now') : n === 1 ? t('tomorrow') : t('indays', { n }); };
   const range = x => (x.from ? D(x.from) + (x.to && x.to !== x.from ? ' – ' + D(x.to, { day: 'numeric', month: 'short', year: 'numeric' }) : '') : t('someday'));
   X.trips = U => {
@@ -62,7 +62,7 @@
 
   /* ================= PERFIL ================= */
   const KM = ['disc', 'energy', 'mood', 'calm', 'sleep', 'body', 'focus', 'save'], IC = (P.vitIcon = { disc: 'flame', energy: 'bolt', mood: 'heart', calm: 'leaf', sleep: 'moon', body: 'dumbbell', focus: 'list', save: 'piggy', food: 'cup' });
-  P.T.v_food = ['Comida', 'Food']; P.T.pr_scan = ['Tu cuerpo, últimos 7 días', 'Your body, last 7 days']; P.T.pr_out = ['Fuera del cuerpo', 'Beyond the body']; P.T.pr_do = ['Ponerme con ello', 'Work on it']; P.T.pr_sub = ['Nivel {n}, {x}. Día {d} de registro.', 'Level {n}, {x}. Day {d} of tracking.']; P.T.pr_hint = ['Gíralo con el ratón. Toca una zona para ir a ella.', 'Drag to turn it. Tap an area to go there.'];
+  P.T.v_food = ['Nutrición', 'Nutrition']; P.T.pr_scan = ['Tu cuerpo, últimos 7 días', 'Your body, last 7 days']; P.T.pr_out = ['Fuera del cuerpo', 'Beyond the body']; P.T.pr_do = ['Ponerme con ello', 'Work on it']; P.T.pr_sub = ['Nivel {n}, {x}. Día {d} de registro.', 'Level {n}, {x}. Day {d} of tracking.']; P.T.pr_hint = ['Gíralo con el ratón. Toca una zona para ir a ella.', 'Drag to turn it. Tap an area to go there.'];
   P.vitals = ds => {
     const S = P.S, a = f => { const v = ds.map(f).filter(x => x !== null && x !== undefined && !isNaN(x)); return v.length ? { v: Math.round(P.avg(v) * 100), n: v.length } : null; }, c = P.clamp, o = {};
     const hs = S.habits.filter(h => h.per !== 'week'); o.disc = a(d => (hs.some(h => P.alive(h, d)) && S.log[d] ? P.dayPct(d) : null)); o.energy = a(d => (S.energy[d] === undefined ? null : S.energy[d] / 100)); o.mood = a(d => (S.mood[d] ? (S.mood[d] - 1) / 4 : null)); o.calm = a(d => (S.stress[d] ? (5 - S.stress[d]) / 4 : null)); o.sleep = a(d => (P.sleepOn(d) ? c(P.sleepOn(d) / 8, 0, 1) : null));

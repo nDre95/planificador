@@ -34,11 +34,11 @@
     const pr = (x, y, z) => { const a = Math.cos(tv), b = Math.sin(tv), X = x * a + z * b, Z = -x * b + z * a; return [CX + X * S, H / 2 + ((y - 90) * cp + Z * sp) * S, Z]; };
     const pull = () => { if (mode === 'muscle') { const m = P.muscles(14), mx = Math.max(1, ...Object.values(m)); data = {}; for (const k in m) data[k] = { q: m[k] / mx, c: P.musColor[k] }; } else { const v = P.vitals7(); data = {}; for (const k in ANCH) data[k] = { q: v[k] ? v[k].v / 100 : 0, c: P.onDark(P.vitColor[k]) }; } };
     const near = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height); let b = null, bd = 400; use(views()[mode === 'muscle' && x > W / 2 ? 1 : 0]); if (mode === 'vitals') for (const k in ANCH) { const [X, Y] = pr(...ANCH[k]), d = (X - x) ** 2 + (Y - y) ** 2; if (d < 700 && d < bd * 2) { b = k; bd = d / 2; } } if (b) return b; const ct = Math.cos(tv), st = Math.sin(tv); for (const R of rings) for (const v of R.v) { if (-v.nx * st + v.nz * ct < .1) continue; const [X, Y] = pr(v.x, v.y, v.z), d = (X - x) ** 2 + (Y - y) ** 2; if (d < bd) { bd = d; b = v.q; } } if (!b) return null; if (mode === 'vitals') return b === 'head' ? 'mood' : b === 'core' ? 'food' : b === 'chest' ? 'energy' : 'body'; return P.musName.includes(b) ? b : null; };
-    const setHov = k => { if (k === hov) return; hov = k; cv.style.cursor = k ? 'pointer' : 'grab'; P.$$('[data-z]', el.closest('.hero2,.pbody') || el).forEach(x => x.classList.toggle('hot', x.dataset.z === k)); };
+    const setHov = k => { if (k === hov) return; hov = k; cv.style.cursor = k ? 'pointer' : 'grab'; P.$$('[data-z]', el.closest('.hero2,.pbody,.vz') || el).forEach(x => x.classList.toggle('hot', x.dataset.z === k)); };
     el.addEventListener('pointerover', e => { const z = e.target.closest('[data-z]'); if (z) setHov(z.dataset.z); }); cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, th, m: 0 }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => { if (drag) { drag.m += Math.abs(e.movementX); th = drag.th + (e.clientX - drag.x) * .012; spin = 0; if (drag.m > 5) return; } else setHov(near(e)); }); cv.addEventListener('pointerleave', () => setHov(null));
     cv.addEventListener('pointerup', e => { const d = drag; drag = null; off = 0; clearTimeout(el._t); el._t = setTimeout(() => (spin = 1), 2500); if (d && d.m <= 5) { const k = near(e); if (k) P.actions[mode === 'muscle' ? 'mus' : 'vital'](cv, { k }); } });
-    P.$$('[data-z]', el.closest('.hero2,.pbody') || el).forEach(x => { x.addEventListener('pointerenter', () => setHov(x.dataset.z)); x.addEventListener('pointerleave', () => setHov(null)); });
+    P.$$('[data-z]', el.closest('.hero2,.pbody,.vz') || el).forEach(x => { x.addEventListener('pointerenter', () => setHov(x.dataset.z)); x.addEventListener('pointerleave', () => setHov(null)); });
     const mix = (a, b, q) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = p(a), B = p(b); return A.map((v, i) => Math.round(v + (B[i] - v) * q)).join(','); };
     function frame(now) {
       if (!el.isConnected) { ro.disconnect(); return; } requestAnimationFrame(frame); if (document.hidden || now - last < 30) return; const dt = Math.min(60, now - last); last = now; const calm = P.calm(), T = calm ? 1 : (now - t0) / 1000; if (now > next) { pull(); next = now + 900; }
@@ -62,5 +62,5 @@
     pull(); requestAnimationFrame(frame);
   }
   /* constantes de los últimos 7 días, más la comida */
-  P.vitals7 = () => { const T = P.today(), ds = Array.from({ length: 7 }, (_, i) => P.add(T, -i)), v = P.vitals(ds), eat = ds.map(d => P.macros(d).p).filter(Boolean); v.food = eat.length ? { v: Math.round(Math.min(1, P.avg(eat) / P.S.foodGoal.p) * 100), n: eat.length } : null; return v; };
+  P.vitals7 = () => { const T = P.today(), ds = Array.from({ length: 7 }, (_, i) => P.add(T, -i)), v = P.vitals(ds), eat = ds.map(d => P.macros(d).p).filter(Boolean); v.food = eat.length ? { v: Math.round(Math.min(1, P.avg(eat) / ((P.foodTarget && P.foodTarget(P.today())) || P.S.foodGoal).p) * 100), n: eat.length } : null; return v; };
 })();

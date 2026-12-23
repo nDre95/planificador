@@ -3,7 +3,7 @@
   const P = (window.P = window.P || {});
   const KEY = 'planner.v1';
   const PREVIEW = new URLSearchParams(location.search).has('preview');
-  P.preview = PREVIEW;
+  P.preview = PREVIEW; P.design = location.pathname.split('/').slice(-2)[0] || 'proyecto';
   let S = null, ver = 0;
   Object.defineProperty(P, 'S', { get: () => S });
 
@@ -49,15 +49,16 @@
   P.colors = ['blue', 'coral', 'violet', 'sage', 'amber', 'peach', 'orchid', 'rose', 'teal'];
 
   /* ---------- estado ---------- */
-  const blank = () => ({ v: 1, settings: { name: '', lang: P.lang, currency: 'EUR', motto: '', k_motto: 'motto0', booksTarget: 12 }, habits: [], log: {}, tasks: [], goals: [], energy: {}, mood: {}, sleep: {}, stress: {}, tags: {}, moments: {}, journal: {}, breathe: {}, notes: [], media: [], workouts: [], weight: {}, recipes: [], meals: {}, foodGoal: { kcal: 2200, p: 130 }, events: [], trips: [], budgets: {}, profile: { self: {}, focus: '', about: '' }, money: [], vision: [], reviews: {}, badges: {}, countdown: null });
+  const blank = () => ({ v: 1, settings: { name: '', lang: P.lang, currency: 'EUR', motto: '', k_motto: 'motto0', booksTarget: 12 }, habits: [], log: {}, tasks: [], goals: [], energy: {}, mood: {}, sleep: {}, stress: {}, tags: {}, songs: {}, moments: {}, journal: {}, breathe: {}, notes: [], media: [], workouts: [], weight: {}, recipes: [], meals: {}, foodGoal: { kcal: 2200, p: 130 }, events: [], trips: [], budgets: {}, profile: { self: {}, focus: '', about: '' }, money: [], vision: [], reviews: {}, badges: {}, countdown: null, sleepLog: {}, body: {}, routines: [], trainPlan: {}, foodLog: {}, foods: [], plans: [], fixed: [], challenges: [], tasteLog: {}, extra: {} });
   function normalize(o) {
     if (!o || typeof o !== 'object' || !o.settings || !Array.isArray(o.habits) || !Array.isArray(o.tasks)) return null;
     const b = blank();
     for (const k in b) if (o[k] === undefined || (b[k] !== null && (o[k] === null || typeof o[k] !== typeof b[k] || Array.isArray(b[k]) !== Array.isArray(o[k])))) o[k] = b[k]; else if (Array.isArray(b[k])) o[k] = o[k].filter(x => x && typeof x === 'object');
     /* registros por día: solo fechas y valores posibles */
-    ['log', 'energy', 'mood', 'sleep', 'stress', 'tags', 'moments', 'journal', 'breathe', 'meals'].forEach(k => { for (const d in o[k]) if (!/^\d{4}-\d\d-\d\d$/.test(d) || o[k][d] === null) delete o[k][d]; });
+    ['log', 'energy', 'mood', 'sleep', 'stress', 'tags', 'moments', 'journal', 'breathe', 'meals', 'sleepLog', 'foodLog', 'tasteLog'].forEach(k => { for (const d in o[k]) if (!/^\d{4}-\d\d-\d\d$/.test(d) || o[k][d] === null) delete o[k][d]; });
     const nums = (k, lo, hi) => { for (const d in o[k]) { const v = +o[k][d]; if (v >= lo && v <= hi) o[k][d] = v; else delete o[k][d]; } }; nums('mood', 1, 5); nums('stress', 1, 5); nums('energy', 0, 100); nums('sleep', 0, 24); for (const d in o.mood) o.mood[d] = Math.round(o.mood[d]); for (const d in o.stress) o.stress[d] = Math.round(o.stress[d]);
     for (const d in o.moments) { const L = Array.isArray(o.moments[d]) ? o.moments[d].filter(x => x && +x.m >= 1 && +x.m <= 5).map(x => Object.assign(x, { m: Math.round(+x.m) })) : []; if (L.length) o.moments[d] = L; else delete o.moments[d]; }
+    for (const d in o.songs) { const x = o.songs[d]; if (!/^\d{4}-\d\d-\d\d$/.test(d) || !x || typeof x.title !== 'string' || !x.title.trim()) { delete o.songs[d]; continue; } o.songs[d] = { title: x.title.slice(0, 160), by: String(x.by || '').slice(0, 120), img: P.okCover && P.okCover(x.img) ? x.img : '' }; }
     const area = (x, z) => { if (!P.areas.includes(x.area)) x.area = z; }; o.habits.forEach(h => area(h, 'growth')); o.tasks.forEach(k => area(k, 'home')); o.goals.forEach(g => { area(g, ''); g.year = +g.year || new Date().getFullYear(); if (g.kind !== 'number' && !Array.isArray(g.ms)) g.ms = []; });
     o.settings = Object.assign(b.settings, o.settings);
     if (!['es', 'en'].includes(o.settings.lang)) o.settings.lang = 'es';
@@ -75,9 +76,11 @@
   P.start = (withExamples, name) => { S = withExamples ? P.seed() : blank(); S.settings.name = name || ''; P.save(); };
   P.replace = o => { let n = null; try { n = normalize(o); } catch (e) { } if (!n) return false; S = n; return P.save(); };
   P.setLang = l => { P._lang = l; if (S) { S.settings.lang = l; P.save(); } document.documentElement.lang = l; };
+  /* una meta ligada a un hábito se cumple sola al llegar al 100 % */
+  const linked = () => S.goals.forEach(g => { if (g.kind !== 'number' || !g.link || !P.find('habits', g.link)) return; const p = P.goalPct(g); if (p >= 1 && !g.achieved) { g.achieved = P.today(); if (P.won) P.won(); P.toast(P.t('xp_goal')); } else if (p < 1 && g.achieved === P.today()) g.achieved = null; });
   P.change = (fn, undo) => {
     const before = undo ? JSON.stringify(S) : null;
-    fn(S); P.checkBadges(); P.save(); P.draw();
+    fn(S); ver++; linked(); P.checkBadges(); P.save(); P.draw();
     if (undo) P.toast(undo, { label: P.t('undo'), fn: () => { S = JSON.parse(before); P.save(); P.draw(); } });
   };
   addEventListener('storage', e => { if (e.key === KEY && !PREVIEW) { P.load(); if (S) P.draw(); else location.reload(); } });
@@ -85,7 +88,7 @@
 
   /* ---------- memo por versión de datos ---------- */
   const memo = {}; let mv = -1;
-  const cached = (k, fn) => { if (mv !== ver) { for (const x in memo) delete memo[x]; mv = ver; } return k in memo ? memo[k] : (memo[k] = fn()); };
+  const cached = P.cached = (k, fn) => { if (mv !== ver) { for (const x in memo) delete memo[x]; mv = ver; } return k in memo ? memo[k] : (memo[k] = fn()); };
 
   /* ---------- métricas ---------- */
   P.val = (h, d) => (S.log[d] && S.log[d][h.id]) || 0;
@@ -163,6 +166,16 @@
     P.badgeDefs.forEach(b => { if (!S.badges[b.id] && b.test()) { S.badges[b.id] = P.today(); if (!quiet) setTimeout(() => P.toast(P.t('newbadge') + ': ' + P.t('b_' + b.id)), 900); } });
   };
 
+  /* datos del cuerpo con valores de partida mientras no se rellenan en Ajustes */
+  P.bodyData = () => { const b = S.body || {}, w = Object.keys(S.weight).sort().pop(), y = +P.today().slice(0, 4); return { kg: +(w ? S.weight[w] : b.kg) || 75, h: +b.h || 175, age: b.born ? y - +String(b.born).slice(0, 4) : +b.age || 30, sex: b.sex || '', act: +b.act || 1.4, aim: b.aim || 'keep', days: +b.days || 3, level: b.level || 'mid', gear: b.gear || 'gym', known: !!(b.h && (b.born || b.age) && b.sex) }; };
+  P.tripSpent = x => S.money.filter(m => m.type === 'out' && (m.trip === x.id || (!m.trip && m.cat === 'travel' && x.from && m.date >= x.from && m.date <= (x.to || x.from)))).reduce((a, m) => a + m.amount, 0);
+  /* las mismas pestañas en todos los diseños; en Ajustes se ordenan y se ocultan */
+  P.navIcon = { vision: P.design === 'invierno' ? 'tree' : 'dash', today: 'dash', todo: 'list', habits: 'check', calendar: 'calendar', goals: 'peak', wellbeing: 'pulse', journal: 'pen', gym: 'dumbbell', recipes: 'cup', money: 'wallet', media: 'play', trips: 'plane', board: 'image', notes: 'note', reset: 'reset', profile: 'people', settings: 'gear' };
+  P.navKeys = () => { const all = ['today', 'todo', 'habits', 'calendar', 'goals', 'wellbeing', 'journal', 'gym', 'recipes', 'money', 'media', 'trips', 'board', 'notes', 'reset', 'profile'], n = S.settings.nav || {}, off = n.off || [], o = (n.order || []).filter(k => all.includes(k)); return o.concat(all.filter(k => !o.includes(k))).filter(k => k === 'today' || !off.includes(k)); };
+  /* saludo con el nombre de Ajustes, y la frase propia solo si la has escrito tú */
+  P.greet = () => { const h = new Date().getHours(), n = (S.settings.name || '').trim(); return P.t(h < 6 ? 'gn' : h < 13 ? 'gm' : h < 20 ? 'ga' : h < 21 ? 'ge' : 'gn') + (n ? ', ' + P.esc(n) : ''); };
+  P.motto = () => { const m = P.nm(S.settings, 'motto').trim(); return /^(Merezco \*?disfrutar|I deserve to \*?enjoy)/.test(m) ? '' : P.esc(m).replace(/\*(.+?)\*/g, '<em>$1</em>'); };
+  P.navName = k => { if (k === 'today' || k === 'vision') return 'Dashboard'; if (k === 'level') return P.t('lvl_t'); if (k === 'area') return P.t('lifeareas'); const q = P.T['nx_' + k]; return q ? P.t('nx_' + k) : P.t(k); };
   P.role = r => S.habits.find(h => h.role === r);
   P.sleepOn = d => S.sleep[d] ?? (P.role('sleep') && P.val(P.role('sleep'), d)) ?? 0;
   P.setSleep = (d, v) => { if (v) S.sleep[d] = v; else delete S.sleep[d]; const h = P.role('sleep'); if (h) P.setVal(h, d, v); };
@@ -232,12 +245,14 @@
     if (a.hasAttribute('data-keep')) return;
     kids(a, b);
   }
+  /* en los enlaces y filtros, data-k es su parámetro y no una clave de la fila */
+  const kOf = n => (n && n.dataset && n.dataset.k && !['jump', 'set', 'month', 'vital', 'mus'].includes(n.dataset.a) ? n.dataset.k : '');
   function kids(a, b) {
-    const keyed = {}; for (const c of a.children) if (c.dataset && c.dataset.k) keyed[c.dataset.k] = c;
+    const keyed = {}; for (const c of a.children) if (kOf(c)) keyed[kOf(c)] = c;
     let cur = a.firstChild;
     for (const n of [...b.childNodes]) {
-      const k = n.dataset && n.dataset.k; let m = k ? keyed[k] : cur;
-      if (!k && m && (m.nodeType !== n.nodeType || m.nodeName !== n.nodeName || (m.dataset && m.dataset.k))) m = null;
+      const k = kOf(n); let m = k ? keyed[k] : cur;
+      if (!k && m && (m.nodeType !== n.nodeType || m.nodeName !== n.nodeName || kOf(m))) m = null;
       if (m && m.nodeName === n.nodeName) { if (m !== cur) a.insertBefore(m, cur); else cur = cur.nextSibling; morph(m, n); if (k) delete keyed[k]; }
       else { if (k) n.classList.add('born'); a.insertBefore(n, cur); }
     }
@@ -271,7 +286,7 @@
   const showTip = el => { if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; document.body.append(tip); } tip.textContent = el.dataset.tip; const r = el.getBoundingClientRect(); tip.className = 'on'; const w = tip.offsetWidth; tip.style.left = P.clamp(r.left + r.width / 2 - w / 2, 6, innerWidth - w - 6) + 'px'; if (el.closest('.rail')) { tip.style.left = r.right + 14 + 'px'; tip.style.top = r.top + r.height / 2 - tip.offsetHeight / 2 + 'px'; return; } tip.style.top = (r.top < 50 ? r.bottom + 8 : r.top - tip.offsetHeight - 8) + 'px'; };
   document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); else if (tip) tip.className = ''; });
   document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.tip && e.target.matches(':focus-visible')) showTip(e.target); });
-  document.addEventListener('focusout', () => tip && (tip.className = ''));
+  document.addEventListener('focusout', () => tip && (tip.className = '')); addEventListener('hashchange', () => tip && (tip.className = ''));
 
   /* ---------- partículas ---------- */
   P.burst = (x, y, colors, n) => {
@@ -284,6 +299,7 @@
   P.boot = draw => {
     P.draw = draw; document.documentElement.lang = P.lang;
     if (P.load()) { P.checkBadges(true); document.documentElement.lang = P.lang; draw(true); } else P.welcome(() => { document.documentElement.lang = P.lang; draw(true); });
+    if (PREVIEW) { const b = document.createElement('div'); b.id = 'prb'; b.textContent = P.t('prb'); document.body.append(b); }
     let day = P.today(); setInterval(() => { if (S && P.today() !== day) { day = P.today(); P.newDay && P.newDay(); P.draw(); } }, 30000);
     if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !PREVIEW) navigator.serviceWorker.register('../sw.js').catch(() => {});
   };
