@@ -1,0 +1,18 @@
+/* tomas de hoy: un detalle, nunca un recuadro propio */
+.tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;font-size:14px;line-height:1.3;min-width:0}
+.tm a{color:var(--mut);display:inline-flex;align-items:center;gap:4px;min-height:32px}.tmc{font-size:13px}
+.tmb{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0;color:inherit;font-weight:500;text-align:left}
+.tmb small{color:var(--mut);font-weight:400}.tmb.late small{color:var(--bad,#e2574c);font-weight:600}
+.tmd{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--c);transition:background .2s}.tmb.on .tmd{background:var(--c)}
+.tmb.on .tmn{text-decoration:line-through;text-decoration-thickness:1px;opacity:.6}.tm.soon .tmb{opacity:.7}
+.tmi{width:22px;height:26px;display:grid;place-items:center;flex:none}.tmi svg{width:100%;height:100%;display:block}.tmb.on .tmi{opacity:.4}
+/* Revista: una línea de texto bajo el saludo */
+.tm-linea{margin-top:10px;font-size:15px}.tm-linea .tmh:first-child{font-family:var(--serif);font-style:italic;font-size:17px;color:var(--ink)}
+/* Mosaico: frasquitos bajo la semana */
+.c-plan .tm-frasco{padding:8px 2px 0}
+/* Jardín: sobre el paisaje */
+.ltx .tm{margin-top:10px;text-shadow:0 1px 10px rgba(20,10,50,.6)}.ltx .tm a,.ltx .tmb,.ltx .tmb small{color:#fff}
+/* Proyecto tú: en el panel de la hora */
+.tday .hero .tm{margin-top:2px;font-size:13px;gap:0 12px}
+@media(max-width:640px){.tm{gap:0 14px}.tm a,.tmb{min-height:44px}}
+.ltx .tm{width:fit-content;max-width:100%;padding:3px 14px;border-radius:18px;background:rgba(30,20,60,.42);text-shadow:none}

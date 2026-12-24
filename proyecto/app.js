@@ -3,8 +3,7 @@
   const P = window.P, t = P.t, esc = P.esc, ic = P.icon, A = P.actions, $ = P.$;
   const AC = (P.areaColor = { health: '#f6c98a', mind: '#8fb0f0', work: '#b79ae8', money: '#8cc98a', home: '#f2b23e', social: '#f08fa8', growth: '#5fc4b8', travel: '#5c86e6', creative: '#ef7f5a' });
   /* el menú va por grupos: el día, el cuerpo y la cabeza, la vida, el año */
-  const nav = () => { const on = P.navKeys(); return [['todo', 'habits', 'calendar', 'goals', 'reset'], ['wellbeing', 'journal', 'gym', 'recipes'], ['money', 'media', 'trips'], ['board', 'notes', 'profile']].map(g => g.filter(k => on.includes(k)).sort((a, b) => on.indexOf(a) - on.indexOf(b))).filter(g => g.length); };
-  P.T.nav_calendar = ['Calendario', 'Calendar']; P.T.nav_recipes = ['Nutrición', 'Nutrition']; P.T.nav_money = ['Dinero', 'Money'];
+  P.T.nav_calendar = ['Calendario', 'Calendar']; P.T.nav_recipes = ['Nutrición', 'Nutrition']; P.T.nav_money = ['Finanzas', 'Finances'];
   const U = (P.ui = { view: 'today', hday: null, hmonth: null, only: null });
   P.compact = true; /* una sola cabecera por pestaña y la ayuda tras el botón «?» */
   const pct = n => Math.round(n * 100);
@@ -21,9 +20,9 @@
   Object.assign(P.T, { td_nums: ['Hoy en números', 'Today in numbers'], td_streak: ['Mejor racha', 'Best streak'], td_xp: ['XP de hoy', 'XP today'], td_dial: ['Tu día', 'Your day'], td_dial_s: ['Un pétalo por hábito; toca para marcarlo. Los puntos son tus tareas a su hora.', 'One petal per habit; tap to tick it. The dots are your tasks at their time.'], td_none: ['Añade un hábito y aquí empezará a crecer tu día.', 'Add a habit and your day will start growing here.'], td_pause: ['Hacer una pausa', 'Take a pause'] });
   const views = {};
   views.today = () => {
-    const S = P.S, T = P.today(), ts = P.tasksOn(T), open = ts.filter(k => !k.done), od = P.overdue().length, e = S.energy[T] ?? 50, hd = U.hday || T, slot = P.slotNow(), lk = P.link, sl = P.sleepOn(T), H = P.habsOn(T), m = S.mood[T], st = P.bestStreak();
+    const S = P.S, T = P.today(), ts = P.tasksHoy(T), open = ts.filter(k => !k.done), od = P.overdue().length, e = S.energy[T] ?? 50, hd = U.hday || T, slot = P.slotNow(), lk = P.link, sl = P.sleepOn(T), H = P.habsOn(T), m = S.mood[T], st = P.bestStreak();
     const pm = P.date(T); pm.setDate(0); const pmi = P.iso(pm), pend = `<button class="chip" data-a="moveToday">${t('unfinished')} · ${od} ${ic('right')}</button>`;
-    return `<i class="today"></i><div class="vision tday"><section class="panel hero"><div class="cap dateline" data-a="dayo" data-d="${T}">${esc(P.long(T))}<!--q--></div><div class="clock" id="clock" ${lk('calendar', { d: T })}>${clock()}</div><p class="motto wipe" style="--i:0">${P.greet()}</p>${motto()}<button class="chip" data-a="wrapped" data-m="${pmi}">${t('wrapped')} · ${esc(P.month(pmi))}</button></section>
+    return `<i class="today"></i><div class="vision tday"><section class="panel hero"><div class="cap dateline" data-a="dayo" data-d="${T}">${esc(P.long(T))}<!--q--></div><div class="clock" id="clock" ${lk('calendar', { d: T })}>${clock()}</div><p class="motto wipe" style="--i:0">${P.greet()}</p>${motto()}${P.tomas('punto')}<button class="chip" data-a="wrapped" data-m="${pmi}">${t('wrapped')} · ${esc(P.month(pmi))}</button></section>
 ${P.cards.rings.html()}
 <section class="panel tdt1"><div class="hd"><h2>${t('tasks')}</h2><button class="ibtn" data-a="newTask" aria-label="${t('addtask')}">${ic('plus')}</button></div>${od ? pend : ''}
 ${P.slots.map(s => { const L = open.filter(k => (k.slot || 'morning') === s).sort(P.byTime); return `<div class="slot" data-k="${s}"><div class="slothd"><span class="cap">${t(s)}</span>${s === slot ? `<span class="now">${t('now')}</span>` : ''}</div><ul>${L.map(task).join('') || `<li class="free" data-k="free"><button data-a="newTask" data-slot="${s}">${t('empty_slot')}</button></li>`}</ul></div>`; }).join('')}</section>
@@ -73,7 +72,7 @@ ${L.map(([a, v], i) => { const r = R * (.24 + .76 * v); return `<g class="sec" $
   function draw(fresh) {
     if (!P.S) return; const v = views[U.view] || (P.sections && P.sections[U.view]) ? U.view : 'today', nw = fresh || v !== last, el = $('#view');
     document.title = `${P.navName(v)} · ${t('pick_a')}`;
-    $('#rail').innerHTML = `<a href="#today" class="fab ${v === 'today' ? 'on' : ''}" ${v === 'today' ? 'aria-current="page"' : ''}><i>${ic('dash')}</i><span>Dashboard</span></a><button class="plus" data-a="quick" data-tip="Ctrl K">${ic('plus')}<span>${t('add')}</span></button>` + nav().map(g => `<div class="grp">${g.map(k => `<a href="#${k}" data-v="${k}" class="${k === v ? 'on' : ''}" ${k === v ? 'aria-current="page"' : ''}><i>${ic(P.navIcon[k])}</i><span>${P.navName(k)}</span></a>`).join('')}</div>`).join('') + `<div class="grp"><a href="#settings" class="${v === 'settings' ? 'on' : ''}"><i>${ic('gear')}</i><span>${t('settings')}</span></a></div>`;
+    P.paint($('#rail'), P.panel(v, { brand: `<b class="pn-n">${t('pick_a')}</b>` })); P.panelFit();
     const go = () => { document.body.dataset.v = v; if (nw) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); } P.paint(el, P.dress(v, P.viewFn(views, v)(U)), nw); P.live(el, nw); if (nw) { if (!fresh) scrollTo(0, 0); if (P.moteColor) P.moteColor(); if (P.after && P.after[v]) P.after[v](el); } };
     if (nw) { clearTimeout(tm); tm = setTimeout(() => el.classList.remove('enter'), 3200); } const mv = nw && last && !fresh; last = v; P.swap(go, mv);
   }
@@ -132,9 +131,11 @@ ${L.map(([a, v], i) => { const r = R * (.24 + .76 * v); return `<g class="sec" $
   };
 
   /* la luz de los paneles sigue al puntero, despacio */
-  let gx = 58, gy = 62, tx = 58, ty = 62, run = false;
-  if (matchMedia('(pointer:fine)').matches && !P.calm()) addEventListener('pointermove', e => { tx = (e.clientX / innerWidth) * 100; ty = (e.clientY / innerHeight) * 100; if (!run) { run = true; requestAnimationFrame(glow); } });
-  function glow() { gx += (tx - gx) * .06; gy += (ty - gy) * .06; const s = document.documentElement.style; s.setProperty('--gx', gx.toFixed(1) + '%'); s.setProperty('--gy', gy.toFixed(1) + '%'); if (Math.abs(tx - gx) + Math.abs(ty - gy) > .4) requestAnimationFrame(glow); else run = false; }
+  let gx = 58, gy = 62, tx = 58, ty = 62, run = false, paso = .06, par = 0;
+  if (matchMedia('(pointer:fine)').matches && !P.calm()) addEventListener('pointermove', e => { paso = .06; tx = (e.clientX / innerWidth) * 100; ty = (e.clientY / innerHeight) * 100; if (!run) { run = true; requestAnimationFrame(glow); } });
+  /* en reposo cambia de sitio sola, mucho más despacio y a la mitad de fotogramas */
+  P.restTick = () => { paso = .022; tx = 15 + Math.random() * 70; ty = 15 + Math.random() * 70; if (!run) { run = true; requestAnimationFrame(glow); } };
+  function glow() { if (paso < .06 && (par ^= 1)) return requestAnimationFrame(glow); gx += (tx - gx) * paso; gy += (ty - gy) * paso; const s = document.documentElement.style; s.setProperty('--gx', gx.toFixed(1) + '%'); s.setProperty('--gy', gy.toFixed(1) + '%'); if (Math.abs(tx - gx) + Math.abs(ty - gy) > .4) requestAnimationFrame(glow); else run = false; }
 
   P.newDay = () => { U.hday = null; };
   read();

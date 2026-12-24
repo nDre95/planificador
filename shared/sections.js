@@ -183,7 +183,7 @@
     if (out.some(x => x.sg < 0)) out.forEach(x => { if (x.sg > 0 && x.type === 'out' && x.cat === 'other') { x.type = 'in'; x.cat = null; } });
     return { out, bad };
   };
-  const inM = m => P.S.money.filter(x => x.date.startsWith(m)), sum = L => L.reduce((a, x) => a + x.amount, 0), byCat = L => { const o = {}; L.filter(x => x.type === 'out').forEach(x => { const c = x.cat || 'other'; o[c] = (o[c] || 0) + x.amount; }); return o; };
+  const inM = m => P.S.money.filter(x => P.moneyMonth(x) === m), sum = L => L.reduce((a, x) => a + x.amount, 0), byCat = L => { const o = {}; L.filter(x => x.type === 'out').forEach(x => { const c = x.cat || 'other'; o[c] = (o[c] || 0) + x.amount; }); return o; };
   const back = (m, n) => P.iso(new Date(+m.slice(0, 4), +m.slice(5) - 1 - n, 1)).slice(0, 7);
   P.tips = m => {
     const L = inM(m), o = L.filter(x => x.type === 'out'), C = byCat(L), pm = [1, 2, 3].map(n => inM(back(m, n))).filter(x => x.some(y => y.type === 'out')), r = [], c$ = n => P.cash(Math.round(n)); if (!o.length) return [];

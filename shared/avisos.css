@@ -1,0 +1,15 @@
+/* avisos al momento */
+.avx{gap:12px;padding:10px 8px 10px 14px;max-width:min(560px,92vw);line-height:1.35}.avx>i{font-size:20px;display:grid;flex:none;opacity:.8}.avx .go{flex:none;text-align:center;text-decoration:none!important;padding:8px 14px;border-radius:10px;background:rgba(127,127,127,.2);white-space:nowrap}.avx .no{flex:none;width:36px;height:36px;display:grid;place-items:center;font-size:13px;opacity:.7}
+@media(max-width:560px){.avx{flex-wrap:wrap;padding:12px}.avx span{flex:1;min-width:0}.avx .no{order:2;margin:-8px -6px 0 0}.avx .go{order:3;flex:1 0 100%;min-height:44px}}
+
+/* vida en reposo: solo se ve cuando nadie toca nada; al volver, se apaga con un fundido */
+.rep{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.2s}.quieto .rep{opacity:1;transition:opacity 4s}.rep i{position:absolute;display:none}
+/* Mosaico: una luz más cruza por detrás de los cuadros */
+.v-mosaico .rep i:first-child{display:block;width:44vw;height:44vw;left:-30vw;top:24vh;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 34%,transparent),transparent)}.v-mosaico .rep i:first-child{animation:rep-luz 48s ease-in-out infinite alternate}@keyframes rep-luz{to{transform:translate(104vw,-22vh)}}
+/* Revista: la sombra de una rama sobre el papel */
+.v-revista .rep i:first-child{display:block;right:-60px;top:-60px;width:62vw;max-width:900px;aspect-ratio:3/2;background:var(--ink);opacity:.075;transform-origin:100% 0;-webkit-mask:url(rama.svg) 100% 0/contain no-repeat;mask:url(rama.svg) 100% 0/contain no-repeat}.v-revista .rep i:first-child{animation:rep-rama 13s ease-in-out infinite alternate}@keyframes rep-rama{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg) translateX(-10px)}}
+/* Invierno: las curvas del relieve se desplazan muy despacio */
+.v-invierno .rep i:first-child{display:block;inset:-6%;background:url(../invierno/relieve-claro.svg) 50% 50%/cover;opacity:.16}.v-invierno .rep i:first-child{animation:rep-rel 40s ease-in-out infinite alternate}@keyframes rep-rel{from{transform:translate(-1.6%,1%)}to{transform:translate(1.8%,-1.4%) scale(1.03)}}
+/* Jardín: dos nubes de luz suben desde el suelo */
+.v-jardin .rep i{display:block;width:52vw;height:34vw;bottom:-16vw;border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,120,.2),transparent)}.v-jardin .rep i:last-child{right:-6vw;background:radial-gradient(closest-side,rgba(150,210,255,.16),transparent)}.v-jardin .rep i{animation:rep-sube 30s ease-in-out infinite alternate}.v-jardin .rep i:last-child{animation-duration:38s;animation-direction:alternate-reverse}@keyframes rep-sube{to{transform:translate(14vw,-34vh)}}
+html:not(.quieto) .rep i{animation-play-state:paused!important}@media(prefers-reduced-motion:reduce){.rep{display:none}}

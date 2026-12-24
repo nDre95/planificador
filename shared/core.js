@@ -78,6 +78,8 @@
   P.setLang = l => { P._lang = l; if (S) { S.settings.lang = l; P.save(); } document.documentElement.lang = l; };
   /* una meta ligada a un hábito se cumple sola al llegar al 100 % */
   const linked = () => S.goals.forEach(g => { if (g.kind !== 'number' || !g.link || !P.find('habits', g.link)) return; const p = P.goalPct(g); if (p >= 1 && !g.achieved) { g.achieved = P.today(); if (P.won) P.won(); P.toast(P.t('xp_goal')); } else if (p < 1 && g.achieved === P.today()) g.achieved = null; });
+  /* dentro de un cambio: lo memorizado ya no vale */
+  P.fresh = () => { ver++; };
   P.change = (fn, undo) => {
     const before = undo ? JSON.stringify(S) : null;
     fn(S); ver++; linked(); P.checkBadges(); P.save(); P.draw();
@@ -132,7 +134,7 @@
   P.xpMap = () => cached('xp', () => {
     const m = {}, a = (d, n) => { if (d) m[d] = (m[d] || 0) + n; }, by = {}; S.habits.forEach(h => (by[h.id] = h));
     for (const d in S.log) for (const id in S.log[d]) if (by[id] && S.log[d][id] >= by[id].target) a(d, 20);
-    S.tasks.forEach(t => a(t.done, 10));
+    S.tasks.forEach(t => t.hv === undefined && a(t.done, 10));
     S.goals.forEach(g => { g.ms.forEach(x => a(x.done, 40)); a(g.achieved, 100); });
     for (const d in S.journal) if (S.journal[d]) a(d, 15);
     for (const d in S.mood) a(d, 5);
@@ -168,10 +170,13 @@
 
   /* datos del cuerpo con valores de partida mientras no se rellenan en Ajustes */
   P.bodyData = () => { const b = S.body || {}, w = Object.keys(S.weight).sort().pop(), y = +P.today().slice(0, 4); return { kg: +(w ? S.weight[w] : b.kg) || 75, h: +b.h || 175, age: b.born ? y - +String(b.born).slice(0, 4) : +b.age || 30, sex: b.sex || '', act: +b.act || 1.4, aim: b.aim || 'keep', days: +b.days || 3, level: b.level || 'mid', gear: b.gear || 'gym', known: !!(b.h && (b.born || b.age) && b.sex) }; };
+  /* el mes que paga cada movimiento: la nómina cobrada a final de mes es para vivir el siguiente */
+  P.moneyMonth = x => { const m = x.date.slice(0, 7), e = (S.extra || {}).dinero || {}; if (x.type !== 'in' || (x.cat && x.cat !== 'salary') || e.nomsig === false || +x.date.slice(8) < 20) return m; return P.iso(new Date(+m.slice(0, 4), +m.slice(5), 1)).slice(0, 7); };
   P.tripSpent = x => S.money.filter(m => m.type === 'out' && (m.trip === x.id || (!m.trip && m.cat === 'travel' && x.from && m.date >= x.from && m.date <= (x.to || x.from)))).reduce((a, m) => a + m.amount, 0);
   /* las mismas pestañas en todos los diseños; en Ajustes se ordenan y se ocultan */
-  P.navIcon = { vision: P.design === 'invierno' ? 'tree' : 'dash', today: 'dash', todo: 'list', habits: 'check', calendar: 'calendar', goals: 'peak', wellbeing: 'pulse', journal: 'pen', gym: 'dumbbell', recipes: 'cup', money: 'wallet', media: 'play', trips: 'plane', board: 'image', notes: 'note', reset: 'reset', profile: 'people', settings: 'gear' };
-  P.navKeys = () => { const all = ['today', 'todo', 'habits', 'calendar', 'goals', 'wellbeing', 'journal', 'gym', 'recipes', 'money', 'media', 'trips', 'board', 'notes', 'reset', 'profile'], n = S.settings.nav || {}, off = n.off || [], o = (n.order || []).filter(k => all.includes(k)); return o.concat(all.filter(k => !o.includes(k))).filter(k => k === 'today' || !off.includes(k)); };
+  P.navIcon = { vision: P.design === 'invierno' ? 'tree' : 'dash', today: 'dash', todo: 'list', habits: 'check', calendar: 'calendar', goals: 'peak', wellbeing: 'pulse', journal: 'pen', gym: 'dumbbell', recipes: 'cup', health: 'heart', learn: 'book', money: 'wallet', media: 'play', trips: 'plane', wardrobe: 'shirt', board: 'image', notes: 'note', reset: 'reset', profile: 'people', settings: 'gear' };
+  P.navAll = () => ['today', 'todo', 'habits', 'calendar', 'goals', 'wellbeing', 'journal', 'gym', 'recipes', 'health', 'learn', 'money', 'media', 'trips', 'wardrobe', 'board', 'notes', 'reset', 'profile'].filter(k => k === 'today' || !P.sections || P.sections[k] || !/health|learn|wardrobe/.test(k)).filter(k => !P.navOf || P.navOf(k) === k);
+  P.navKeys = () => { const all = P.navAll(), n = S.settings.nav || {}, off = n.off || [], o = (n.order || []).filter(k => all.includes(k)); return o.concat(all.filter(k => !o.includes(k))).filter(k => k === 'today' || !off.includes(k)); };
   /* saludo con el nombre de Ajustes, y la frase propia solo si la has escrito tú */
   P.greet = () => { const h = new Date().getHours(), n = (S.settings.name || '').trim(); return P.t(h < 6 ? 'gn' : h < 13 ? 'gm' : h < 20 ? 'ga' : h < 21 ? 'ge' : 'gn') + (n ? ', ' + P.esc(n) : ''); };
   P.motto = () => { const m = P.nm(S.settings, 'motto').trim(); return /^(Merezco \*?disfrutar|I deserve to \*?enjoy)/.test(m) ? '' : P.esc(m).replace(/\*(.+?)\*/g, '<em>$1</em>'); };
@@ -276,15 +281,18 @@
     let box = $('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); document.body.append(box); }
     const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `<span>${P.esc(msg)}</span>`;
     const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
-    if (act) { const b = document.createElement('button'); b.textContent = act.label; b.onclick = () => { act.fn(); bye(); }; el.append(b); }
+    if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act.label; b.onclick = () => { const d = el.closest('dialog[data-av]'); act.fn(); bye(); if (d && d.close2) d.close2(); }; el.append(b); }
     box.append(el); while (box.children.length > 3) box.firstChild.remove();
     setTimeout(bye, act ? 7000 : 3200);
+    /* con una ventana abierta, lo de fuera no se puede pulsar: el aviso pasa dentro y vuelve al cerrarla.
+       Si se deshace desde ahí, la ventana se cierra, porque enseñaría lo que ya no es */
+    if (act) setTimeout(P.toastIn = () => { const box = $('#toasts'), el = box && box.querySelector('button'); if (!el) return; const d = [...document.querySelectorAll('dialog[open]')].pop(); if (!d || d.classList.contains('out') || !el.isConnected || el.closest('dialog')) return; d.dataset.av = 1; d.append(box); d.addEventListener('close', () => { const o = document.querySelector('body > #toasts'); if (o && o !== box) o.append(...box.children); else document.body.append(box); }, { once: true }); }, 260);
   };
 
   /* ---------- tooltip para gráficos: data-tip ---------- */
   let tip;
-  const showTip = el => { if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; document.body.append(tip); } tip.textContent = el.dataset.tip; const r = el.getBoundingClientRect(); tip.className = 'on'; const w = tip.offsetWidth; tip.style.left = P.clamp(r.left + r.width / 2 - w / 2, 6, innerWidth - w - 6) + 'px'; if (el.closest('.rail')) { tip.style.left = r.right + 14 + 'px'; tip.style.top = r.top + r.height / 2 - tip.offsetHeight / 2 + 'px'; return; } tip.style.top = (r.top < 50 ? r.bottom + 8 : r.top - tip.offsetHeight - 8) + 'px'; };
-  document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); else if (tip) tip.className = ''; });
+  const showTip = el => { if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; document.body.append(tip); } tip.textContent = el.dataset.tip; const r = el.getBoundingClientRect(); tip.className = 'on'; const w = tip.offsetWidth; tip.style.left = P.clamp(r.left + r.width / 2 - w / 2, 6, innerWidth - w - 6) + 'px'; if (el.closest('.pn')) { tip.style.left = r.right + 14 + 'px'; tip.style.top = r.top + r.height / 2 - tip.offsetHeight / 2 + 'px'; return; } tip.style.top = (r.top < 50 ? r.bottom + 8 : r.top - tip.offsetHeight - 8) + 'px'; };
+  document.addEventListener('pointerover', e => { let el = e.target.closest && e.target.closest('[data-tip]'); if (el && el.matches('.pn a:not(.lvb)') && el.closest('.pn').dataset.m !== 'ico') el = null; if (el) showTip(el); else if (tip) tip.className = ''; });
   document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.tip && e.target.matches(':focus-visible')) showTip(e.target); });
   document.addEventListener('focusout', () => tip && (tip.className = '')); addEventListener('hashchange', () => tip && (tip.className = ''));
 

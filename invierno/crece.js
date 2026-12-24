@@ -17,6 +17,9 @@
     recipes: '<circle cx="12.300" cy="12" r="5"/><circle cx="12.300" cy="12" r="2.600"/><path d="M2.300 4.500V8a1.700 1.700 0 003.400 0V4.500M4 4.500v15.300M21 19.800V4.500c-1.700 1-2.400 3.700-2.200 8.300H21"/>',
     money: '<path d="M16.500 8V4.700H6.400A2.200 2.200 0 004.200 6.900v10.800a2.200 2.200 0 002.200 2.200h11.400a2 2 0 002-2V10a2 2 0 00-2-2H6"/><path d="M19.800 12.200h-3.200a1.800 1.800 0 000 3.600h3.200"/>',
     media: '<path d="M4 10.500h16v8a1.700 1.700 0 01-1.700 1.700H5.700A1.700 1.700 0 014 18.500zM4 10.500L3.400 7.200l15.400-3 .6 3.200zM8 6.300l2 3M13 5.300l2 3"/><path d="M10.700 13.300v3.900l3.300-1.950z"/>',
+    health: '<path d="M12 20.200S4 15.600 4 9.800A4.300 4.300 0 0112 7.600a4.300 4.300 0 018 2.200c0 5.800-8 10.400-8 10.400z"/><path d="M4.600 12.300h4l1.500-2.600 2.300 4.900 1.500-2.300h5.500"/>',
+    wardrobe: '<path d="M12 9.300V8.200c0-.8.600-1.200 1.100-1.700a2.100 2.100 0 10-3.300-1.700M12 9.300l8.700 6.100c1 .7.600 2.300-.7 2.300H4c-1.300 0-1.700-1.600-.7-2.300zM7.500 17.700v2.500h9v-2.500"/>',
+    learn: '<path d="M12 6.500c-2.200-1.600-5-2-8.200-1.800v12.600c3.200-.2 6 .2 8.200 1.800 2.200-1.600 5-2 8.200-1.800V4.700C17 4.500 14.200 4.900 12 6.500zM12 6.500v12.600"/>',
     trips: '<path d="M20.200 3.800c-1-1-2.500-.7-3.500.3l-3.100 3.100-8-2.200L4 6.600l6.700 3.900-3.100 3.100-2.700-.5-1.200 1.200 3.600 2.100 2.100 3.600 1.200-1.200-.5-2.700 3.100-3.100 3.900 6.700 1.600-1.600-2.200-8 3.100-3.100c1-1 1.300-2.500.3-3.500z" transform="translate(.2 .2)"/>',
     profile: '<circle cx="12" cy="8" r="3.900"/><path d="M4.800 20.300c.5-3.900 3.200-6 7.200-6s6.700 2.100 7.200 6"/>'
   };
@@ -25,12 +28,12 @@
     notes: '<path d="M5 4.500h14V14l-5.500 5.500H5zM19 14h-5.500v5.500M8.500 8.500h7M8.500 11.800h4"/>',
     reset: '<path d="M4.500 12a7.500 7.500 0 0113-5.100l1.500 1.600M19.500 12a7.500 7.500 0 01-13 5.100L5 15.500M19.200 4.500v4h-4M4.800 19.500v-4h4"/>',
     settings: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/>' });
-  P.logo = k => (G[k] ? `<svg class="ic lgo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[k]}</svg>` : P.icon('star'));
+  P.logo = k => (G[k] ? `<svg class="ic lgo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[k]}</svg>` : P.icon(P.navIcon[k] || 'star'));
 
   /* ---------- lo acumulado: una fecha por cada cosa hecha, repartida en ramas ---------- */
   const STG = [[0, .04, 'Recién plantado', 'Just planted'], [12, .16, 'Plantita', 'Seedling'], [45, .36, 'Arbolito', 'Sapling'], [140, .58, 'Árbol joven', 'Young tree'], [380, .8, 'Árbol', 'Tree'], [900, 1, 'Gran árbol', 'Great tree']];
   const collect = () => {
-    const S = P.S, k = o => Object.keys(o).filter(d => o[d] && (typeof o[d] !== 'object' || Object.keys(o[d]).length)), D = { today: k(S.log), todo: S.tasks.map(x => x.done), habits: [], goals: S.goals.flatMap(g => g.ms.map(m => m.done).concat(g.achieved)), calendar: S.events.map(e => e.date), journal: k(S.journal), wellbeing: k(S.mood).concat(Object.keys(S.stress), Object.keys(S.songs)), weeks: Object.keys(S.reviews), gym: S.workouts.map(w => w.date), recipes: k(S.meals), money: S.money.map(m => m.date), media: S.media.flatMap(m => m.logs), trips: S.trips.flatMap(x => [x.to || x.from].concat(x.pack.filter(p => p.done).map(() => x.created || P.today()))), profile: Object.values(S.profile.self || {}).filter(Boolean).map(() => P.today()) };
+    const S = P.S, k = o => Object.keys(o).filter(d => o[d] && (typeof o[d] !== 'object' || Object.keys(o[d]).length)), D = { today: k(S.log), todo: S.tasks.map(x => x.done), habits: [], goals: S.goals.flatMap(g => g.ms.map(m => m.done).concat(g.achieved)), calendar: S.events.map(e => e.date), journal: k(S.journal), wellbeing: k(S.mood).concat(Object.keys(S.stress), Object.keys(S.songs)), weeks: Object.keys(S.reviews), gym: S.workouts.map(w => w.date), recipes: k(S.meals), money: S.money.map(m => m.date), media: S.media.flatMap(m => m.logs), trips: S.trips.flatMap(x => [x.to || x.from].concat((x.pack || []).filter(p => p.done).map(() => x.created || P.today()))), profile: Object.values(S.profile.self || {}).filter(Boolean).map(() => P.today()) }; ['health', 'learn', 'wardrobe'].forEach(c => { D[c] = (P.tabDates && P.tabDates[c] && P.tabDates[c]()) || []; });
     for (const d in S.log) for (const id in S.log[d]) if (S.log[d][id] > 0) D.habits.push(d); /* sin mirar objetivos ni si el hábito sigue: lo hecho no se pierde */ const wk = new Set(D.today.map(d => P.week(d)[0])); D.weeks = D.weeks.concat([...wk]);
     for (const c in D) D[c] = D[c].filter(d => typeof d === 'string' && d && d <= P.today()).sort(); D.fruit = S.goals.map(g => g.achieved).filter(Boolean).sort(); return D;
   };

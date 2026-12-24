@@ -17,7 +17,7 @@
       if (bad) { bad.classList.remove('bad'); void bad.offsetWidth; bad.classList.add('bad'); bad.focus(); return; }
       if (!onOk || onOk(P.read(d), d) !== false) close();
     });
-    d.showModal(); if (onMount) onMount(d);
+    d.showModal(); if (P.toastIn) P.toastIn(); if (onMount) onMount(d);
     const f = d.querySelector('[autofocus]') || d.querySelector('.dbody input:not([type=radio]):not([type=checkbox]), .dbody textarea');
     if (f && !locked) f.focus();
     return d;
@@ -139,7 +139,7 @@
     const file = d.querySelector('[type=file]');
     d.addEventListener('click', e => {
       const b = e.target.closest('[data-s]'); if (!b) return;
-      if (b.dataset.s === 'exp') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(P.S)], { type: 'application/json' })); a.download = `planner-${P.today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+      if (b.dataset.s === 'exp') P.actions.ajexp();
       if (b.dataset.s === 'imp') file.click();
       if (b.dataset.s === 'wipe') { d.close2(); const old = JSON.stringify(P.S), name = s.name; P._lang = s.lang; P.start(false, name); P.draw(true); P.toast(t('wiped'), { label: t('undo'), fn: () => { P.replace(JSON.parse(old)); P.draw(true); } }); }
     });
