@@ -1,13 +1,15 @@
 # Planificador
 
-Planificador personal en español e inglés, con cuatro diseños que comparten los mismos datos.
+Planificador personal en español e inglés, con seis diseños que comparten los mismos datos.
 
 - **Proyecto tú** (`proyecto/`): paneles de cristal. Dashboard con el día y el año.
 - **Jardín** (`jardin/`): un paisaje donde cada hábito es una flor.
 - **Invierno** (`invierno/`): un árbol topológico que crece con lo que haces, con lo que toca hoy debajo; la luz sigue la hora.
 - **Mosaico** (`mosaico/`): recuadros vivos de cristal que se ordenan, se cambian de tamaño y se quitan.
+- **Revista** (`revista/`): titulares grandes, fotos y papel crema.
+- **Eclipse** (`eclipse/`): negro, grises y un detalle ámbar; una ciudad 3D con un edificio por cada día del año, un checklist de hábitos con objetos 3D y las colecciones (vinilos, libros, películas, ropa) en estanterías que se abren.
 
-Los cuatro tienen las mismas pestañas y funciones: hábitos, tareas, metas, calendario con cumpleaños, diario, ánimo y estrés, películas, series, libros y música, gimnasio, nutrición, dinero, viajes y perfil.
+Los seis tienen las mismas pestañas y funciones: hábitos, tareas, metas, calendario con cumpleaños, diario, ánimo y estrés, películas, series, libros y música, gimnasio, nutrición, dinero, viajes y perfil.
 
 ## Abrirlo
 

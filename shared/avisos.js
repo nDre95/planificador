@@ -76,5 +76,5 @@
   function quiet() { const ok = !document.hidden && !P.calm() && look().rest !== false && !document.querySelector('dialog[open],.brz'); H.classList.toggle('quieto', ok); if (ok && P.restTick) P.restTick(); arm(); }
   const wake = () => { const n = Date.now(); if (n - last < 400) return; last = n; H.classList.remove('quieto'); arm(); };
   ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'visibilitychange'].forEach(k => addEventListener(k, wake, { passive: true, capture: true }));
-  const V = ['proyecto', 'jardin', 'invierno', 'mosaico', 'revista'].find(d => location.pathname.includes(`/${d}/`)); if (V) H.classList.add('v-' + V); document.body.prepend(lyr); arm();
+  const V = ['proyecto', 'jardin', 'invierno', 'mosaico', 'revista', 'eclipse'].find(d => location.pathname.includes(`/${d}/`)); if (V) H.classList.add('v-' + V); document.body.prepend(lyr); arm();
 })();

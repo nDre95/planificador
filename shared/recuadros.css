@@ -13,3 +13,6 @@
 @media(min-width:1181px){.tls>.tall{grid-row:span 2}}
 .ysep{display:flex;align-items:baseline;gap:14px;margin:36px 0 16px;font-size:26px;scroll-margin-top:20px}.ysep small{font:400 14px var(--sans);color:var(--mut);letter-spacing:0}.ysep::after{content:'';flex:1;height:1px;background:var(--line);align-self:center}
 .cmd{margin:auto 0}@container (min-width:460px){.cmd svg{width:min(72px,100%)}.cmd i{font-size:21px}}
+
+/* pantalla ancha: piezas en columnas; las filas son finas y cada pieza ocupa las que necesita */
+.tls.mz{grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:minmax(8px,auto);gap:16px}.tls.mz>.wd.wd{grid-row:auto;padding:18px;gap:12px}

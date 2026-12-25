@@ -147,3 +147,37 @@ dialog:has([name=type][value=game]:checked) :is(label,.fld):has(>[name=len],>[na
 @media(min-width:1181px){[data-k=wd-oc-y4] .ocyp,[data-k=wd-oz-tp] .octk{flex:1;align-content:space-evenly}}
 
 @media(min-width:761px) and (max-width:1180px){.wg>.w-l+[data-k=wd-oc-goal]:last-child{grid-column:1/-1}}
+
+/* ===== pantalla grande: buscador y vistas en una línea, y lo esencial entero en la primera pantalla ===== */
+@media(min-width:1500px){
+.octop{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-bottom:12px}.octop>.ocbar{order:1;margin:0;gap:8px 22px}.octop>.ocq{order:2;flex:1 1 300px;margin:0;min-width:0}.octop>#ocres,.octop>#oczres{order:3;flex:0 0 100%;min-width:0}.octop>#ocres:empty,.octop>#oczres:empty{display:none}.octop>.ocq label{min-height:46px;padding:0 14px}.octop>.ocq input{min-height:44px;text-overflow:ellipsis}.octop .ocscn{width:46px;height:46px}.octop .ocv button{padding:0 9px}.octop .ocv .on::after{left:9px;right:9px}.octop .ocres{margin:0}
+.ocvw .ocgap{margin-bottom:16px}
+.wg>.ocx-3.ocx-3{grid-column:span 3}.wg>.ocx-4.ocx-4{grid-column:span 4}.wg>.ocx-5.ocx-5{grid-column:span 5}.wg>.ocx-6.ocx-6{grid-column:span 6}.wg>.ocx-7.ocx-7{grid-column:span 7}.wg>.ocx-8.ocx-8{grid-column:span 8}.wg>.ocx-12.ocx-12{grid-column:1/-1}
+/* lo empezado y qué poner */
+.ocg1>.och.och.ocw8{grid-column:span 7}.ocg1>.ocsd.ocsd{grid-column:span 5;padding:18px 22px}
+.ocg1 .ocw8 .ocf{min-height:306px;padding:18px 26px}.ocg1 .ocht{gap:7px}.ocg1 .och .ocht h2{font-size:42px}.ocg1 .ocht .ochb{font-size:15px}.ocg1 .ocsy{-webkit-line-clamp:2;font-size:14.5px;line-height:1.45}.ocg1 .ocha{margin-top:4px}.ocg1 .ocha .btn{min-height:42px}.ocg1 .oceq button{min-width:34px;height:36px}
+.ocg1 .ocw8 .ocf.wb .ochc .cover{width:190px}.ocg1 .ocw8 .ocf:not(.wb):has(.ochc .cover:not(.music,.podcast)){padding-right:calc(32% + 26px)}.ocg1 .ocw8 .ocf:not(.wb) .ochc:has(.cover:not(.music,.podcast)){width:32%}
+.ocg1 .ochd{padding:8px 18px}.ocg1 .ochd button{padding:6px 8px}.ocg1 .ochd .cover{height:52px;width:35px}
+.ocg1 .ocsd .ocpk{gap:10px}.ocg1 .ocps{grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px}
+/* tu lista, próximos episodios, libros */
+.ocg2>.ocrow{align-self:stretch;margin:0}.ocg2>.ocrow .ocr{--h:calc(162px*var(--pz,1))}.ocg2>.ocrow header{margin-bottom:4px}.ocg2>.wd{gap:10px;padding:18px 20px}
+.ocg2 .ocp .cover{padding:10px}.ocg2 .ocp .cover b{font-size:15px}.ocg2 .ocwk{grid-template-columns:repeat(14,minmax(0,1fr));gap:4px 0;margin:0}.ocg2 .ocwk b{width:30px;height:30px}.ocg2 .octk{margin-top:auto;grid-template-columns:minmax(0,1fr)}.ocg2 .octk .cover{width:42px}.ocg2 .octk button{padding:5px 8px}
+.ocg2 .ocgs{height:84px;margin-top:auto}.ocg2 .ocgn2 b{font-size:40px}.ocg2 .ocs1 .ocr{display:flex;--h:calc(150px*var(--pz,1))}.ocg2 .ocs1 .ocr>li{--h:inherit}.ocg2 .ocs1 .ocr>li:first-child .cover{padding:9px}.ocg2 .ocs1 .ocr>li:first-child .cover b{font-size:13px}.ocg2 .ocs1 .ocsh2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}.ocg2 .ocs1 .ocsh2 .chip{flex:none}
+/* la estantería y el año, a la misma altura */
+.ocg3>.ocrow{margin:0}.ocg3>.ocyr.ocx-4 .kfs{grid-template-columns:repeat(2,minmax(0,1fr))}.ocyr .kco{margin-top:auto}.wg>.ocyr.ocy0{gap:10px;padding:18px 22px}.wg>.ocyr.ocy0 .kfs{grid-template-columns:repeat(4,minmax(0,1fr))}.ocs0:not(.oc2r) .ocr{--h:calc(168px*var(--pz,1))}
+/* biblioteca: los filtros y las listas en una línea */
+.oclf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}.oclf .ocfl{display:contents}.oclf .ocls{margin:0;order:1;padding-left:12px;border-left:1px solid var(--line)}.oclf .sp{order:2;flex:1}.oclf .inp{order:3}
+/* tu música */
+.ocrow[data-k=oc-art]{margin-bottom:16px}.ocar2{width:calc(116px*var(--pz,1))}.octr button,.ocms a{min-height:48px;padding-block:3px}.ocrow[data-k=oc-art] .ocr{padding-bottom:0}.wg>[data-k=wd-oc-top],.wg>[data-k=wd-oc-ms],.wg>[data-k=wd-oc-tr]{padding-block:18px;gap:10px}.wg>.ocx-3[data-k=oc-sn]{display:grid;place-content:center}.occo .occk{width:150px}.occo>.wd{padding-block:16px;gap:8px}.wg>.wd .ocmo.ocmo{margin:auto auto 0;align-self:center;min-height:40px}.wg>.ocst{align-self:start}
+/* reseñas */
+.ocrv.few{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px;align-items:start}.ocrv.few>:only-child{grid-column:1/-1}.ocrv.few>.ocrs{grid-template-columns:minmax(0,1fr);margin:0}.ocrv.few>.ocrow .ocr{flex-wrap:wrap;gap:20px 16px}.ocrv.few>.ocrow .ocar{display:none}
+/* tu año */
+.ocyn{margin-bottom:6px}
+.wg.wg:has(>[data-k=wd-oc-y3]):has(>[data-k=wd-oc-y4]):has(>[data-k=wd-oc-y5].w-m){>.wd{gap:12px;grid-row:auto}>[data-k=wd-oc-y1]{grid-column:span 4;order:1}>[data-k=wd-oc-y2]{grid-column:span 5;order:2}>[data-k^=wd-oc-notes]{grid-column:span 3;order:3}>[data-k=wd-oc-y3]{grid-column:span 3;order:4}>[data-k=wd-oc-y4]{grid-column:span 3;order:5}>[data-k=wd-oc-y5]{grid-column:span 2;order:6}>[data-k=wd-oc-y6]{grid-column:span 4;order:7}}
+[data-k=wd-oc-y4] .ocyp{gap:8px 14px}[data-k=wd-oc-y4] .ocyp button{min-height:42px;padding-block:2px}[data-k=wd-oc-y3] .kmt button{padding-block:6px}[data-k=wd-oc-y6] .ocmk{gap:8px}[data-k=wd-oc-y6] .ocmk .cover{width:58px}[data-k^=wd-oc-notes] .kco{margin-top:auto}
+/* vinilos: la estantería y, en una fila, qué pinchar, cuánto vale y cómo ha cambiado */
+.oczw{margin-bottom:16px}.oczw .oczsh{--h:184px}.oczw .ocfl{margin-bottom:12px}
+.wg.wg>[data-k=wd-oz-put]{grid-column:span 4;grid-row:auto}.wg.wg>[data-k=wd-oz-val]{grid-column:span 3}.wg.wg>[data-k=wd-oz-ev]{grid-column:span 5}.wg>[data-k=wd-oz-put] .oczpo{gap:14px}.wg>[data-k=wd-oz-put] .oczpo .oczk{--w:190px}.wg>[data-k=wd-oz-ev] .kcv{max-height:230px;margin-top:auto}
+.wg.wg:has(>[data-k=wd-oz-tp]):has(>[data-k=wd-oz-ge]){>:is([data-k=wd-oz-pl],[data-k=wd-oz-ln],[data-k=wd-oz-gd],[data-k=wd-oz-dc],[data-k=wd-oz-tp],[data-k=wd-oz-ge]){order:1;grid-row:auto}>[data-k=wd-oz-pl]{grid-column:span 3}>[data-k=wd-oz-gd]{grid-column:span 2}>[data-k=wd-oz-dc]{grid-column:span 2}>[data-k=wd-oz-ge]{grid-column:span 2}>[data-k=wd-oz-tp]{grid-column:span 3}}
+[data-k=wd-oz-gd] .kco{gap:2px}:is([data-k=wd-oz-pl],[data-k=wd-oz-gd]) .kco{margin-top:auto}
+}

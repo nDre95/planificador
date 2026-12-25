@@ -8,7 +8,7 @@
   K.dots = (x, o = {}) => `<b class="rv-n" style="font-size:${Math.round((o.h || 42) * 1.08)}px${o.c ? `;color:${o.c}` : ''}" role="img" aria-label="${esc(o.l || String(x))}">${esc(String(x))}</b>`;
   const nm = P.navName;
   const groupOf = v => (P.navGroups().find(g => g[1].includes(P.navOf(v))) || [t('pick_e')])[0];
-  const DEF = ['plan-l', 'habits-m', 'water', 'food', 'routine', 'projects-l', 'word-m', 'gym', 'money', 'sleep', 'wmood', 'goal', 'media', 'trip'].map(k => k.split('-'));
+  const DEF = ['plan', 'habits-m', 'water', 'food', 'routine', 'projects-l', 'word-m', 'gym', 'money', 'sleep', 'wmood', 'goal', 'media', 'trip'].map(k => k.split('-'));
   /* lo próximo señalado: cumpleaños, viaje o fiesta */
   const soon = () => { const T = P.today(), Y = +T.slice(0, 4), S = P.S, Q = []; const put = (d, n, a) => { const k = P.diff(T, d); if (k >= 0 && k < 60) Q.push([k, n, a]); }; S.trips.forEach(x => x.from && put(x.from, P.nm(x, 'title') || L('el viaje', 'the trip'), lk('trips'))); S.events.filter(e => e.type === 'birthday').forEach(e => { [Y, Y + 1].forEach(y => put(`${y}-${e.date.slice(5)}`, P.nm(e, 'title'), lk('calendar'))); }); [[`${Y}-12-25`, L('Navidad', 'Christmas')], [`${Y + 1}-01-01`, String(Y + 1)]].forEach(([d, n]) => put(d, n, lk('calendar'))); return Q.sort((a, b) => a[0] - b[0])[0]; };
   views.today = () => {

@@ -10,7 +10,7 @@
     d.close2 = close;
     d.addEventListener('cancel', e => { if (e.target !== d) return; e.preventDefault(); if (!locked) close(); });
     d.addEventListener('mousedown', e => { if (e.target === d && !locked) close(); });
-    d.addEventListener('click', e => { if (e.target.closest('[data-x]')) close(); });
+    d.addEventListener('click', e => { if (e.target.closest('[data-x=""]')) close(); }); /* solo el data-x vacío cierra; con valor son raciones */
     P.$('form', d).addEventListener('submit', e => {
       e.preventDefault();
       const bad = [...d.querySelectorAll('[required]')].find(x => !x.value.trim() && x.offsetParent);

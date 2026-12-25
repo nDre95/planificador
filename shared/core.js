@@ -169,7 +169,7 @@
   };
 
   /* datos del cuerpo con valores de partida mientras no se rellenan en Ajustes */
-  P.bodyData = () => { const b = S.body || {}, w = Object.keys(S.weight).sort().pop(), y = +P.today().slice(0, 4); return { kg: +(w ? S.weight[w] : b.kg) || 75, h: +b.h || 175, age: b.born ? y - +String(b.born).slice(0, 4) : +b.age || 30, sex: b.sex || '', act: +b.act || 1.4, aim: b.aim || 'keep', days: +b.days || 3, level: b.level || 'mid', gear: b.gear || 'gym', known: !!(b.h && (b.born || b.age) && b.sex) }; };
+  P.bodyData = () => { const b = S.body || {}, w = Object.keys(S.weight).sort().pop(), y = +P.today().slice(0, 4); return { kg: +(w ? S.weight[w] : b.kg) || 75, h: +b.h || 175, age: b.born ? y - +String(b.born).slice(0, 4) : +b.age || 30, sex: b.sex || '', act: +b.act || 1.4, aim: b.aim || 'keep', tw: +b.tw || 0, days: +b.days || 3, level: b.level || 'mid', gear: b.gear || 'gym', known: !!(b.h && (b.born || b.age) && b.sex) }; };
   /* el mes que paga cada movimiento: la nómina cobrada a final de mes es para vivir el siguiente */
   P.moneyMonth = x => { const m = x.date.slice(0, 7), e = (S.extra || {}).dinero || {}; if (x.type !== 'in' || (x.cat && x.cat !== 'salary') || e.nomsig === false || +x.date.slice(8) < 20) return m; return P.iso(new Date(+m.slice(0, 4), +m.slice(5), 1)).slice(0, 7); };
   P.tripSpent = x => S.money.filter(m => m.type === 'out' && (m.trip === x.id || (!m.trip && m.cat === 'travel' && x.from && m.date >= x.from && m.date <= (x.to || x.from)))).reduce((a, m) => a + m.amount, 0);

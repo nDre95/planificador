@@ -40,8 +40,9 @@
 .esrun .esend{grid-template-columns:auto minmax(0,380px);justify-content:center}.esbd{display:flex}.esbd .exf{height:min(56vh,460px);width:auto;aspect-ratio:.52}.esend h2{font-size:28px;margin-bottom:16px}.esend .muted{margin:12px 0 20px}
 @media(max-width:1180px){.es .w-h{grid-column:1/-1}.es .w-m{grid-column:1/-1}}
 @container (max-width:560px){.esbm .s-f .exf{right:-24px}.esbm .s-b .exf{left:-24px}.esbm .s-f button{right:68px}.esbm .s-b button{left:68px}}
+@container (max-width:520px){.eswk{grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:18px}.esw1 .seg button{padding-inline:8px}}
 @container (max-width:460px){.eswk.eswk{grid-template-columns:minmax(0,1fr)}.esw1{justify-items:center;text-align:center}.esw1 .seg{margin-inline:auto}.eszm{grid-template-columns:repeat(2,minmax(0,1fr))}.estp{max-width:220px}}
-.esgr+.btn{justify-self:start}
+.esgr+.btn{justify-self:start;align-self:flex-start}
 @media(max-width:760px){.espf .ajr>div:first-child{flex:1 1 150px}.estb{display:flex}.estb button{flex:1;padding-inline:4px;text-align:center}.essi{grid-template-columns:repeat(6,minmax(0,1fr))}.essi button{grid-column:span 2;padding:10px 4px}.essi button:nth-child(n+4){grid-column:span 3}.esbm{gap:0}.wd .esbm>div{height:264px}.wd .esbm .exf{width:126px}.wd .esbm .s-f button{right:42px}.wd .esbm .s-b button{left:42px}.wd .esbm button{font-size:13px;gap:4px;min-height:28px}
 .es .chip,.es .btn,.es .seg button{min-height:40px}.es .ibtn{width:40px;height:40px}.esru .esli{max-height:none}.esgr{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.essh{grid-template-columns:minmax(0,1fr);gap:16px}.essh .esst{aspect-ratio:1.25}.eszc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px}.esq{max-width:none}.eswa{margin-left:0;width:100%}
 #esav{right:12px;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:auto}
@@ -62,3 +63,9 @@
 @container (max-width:380px){.eszo .esbm .s-b .exf{left:-38px}.eszo .esbm .s-f .exf{right:-14px}}
 .es .w-7 .esfu{flex:1;align-content:space-evenly}
 @media(max-width:1180px){.esh-t .seg button{padding-inline:9px}}
+/* ===== pantalla grande: portada de Gym y rutina en una sola vista ===== */
+@media(min-width:1640px){.escs.w-h{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto auto 1fr;gap:12px 24px}.escs.w-h>.wh{grid-column:1/-1}.escs.w-h>.esths{grid-area:2/1/7/2;align-content:center}.escs.w-h>:not(.wh,.esths){grid-column:2}.escs.w-h>p{grid-row:3;margin:0}.escs.w-h>.wkc{grid-row:4;margin:0 -8px}.escs.w-h>.kinds{grid-row:5;margin:0}
+.eswc.w-h .eswk{grid-template-columns:minmax(0,190px) minmax(0,1fr);flex:1}.eswc.w-h .esw1{gap:12px}
+.es.t-rut{grid-template-columns:minmax(0,1.62fr) minmax(0,1.05fr) minmax(0,.86fr)}.es.t-rut>*{grid-column:auto!important}.es.t-rut>.es-he{min-height:clamp(600px,calc(100dvh - 246px),760px)}.es.t-rut>[data-k=wd-es-ca]{grid-column:1/-1!important}.t-rut .eszm{grid-template-columns:1fr 1fr;flex:1;grid-auto-rows:minmax(46px,1fr)}.t-rut .eszm button{font-size:14px;padding:6px 14px}.t-rut .eszm b{font-size:20px}.t-rut .esfu{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}.t-rut .esfu li{grid-template-columns:minmax(0,1fr);gap:8px;align-content:start}
+.es.t-work{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto 1fr}.es.t-work>[data-k=wd-es-wo]{grid-area:1/1}.es.t-work>[data-k=wd-es-wn]{grid-area:2/1}.es.t-work>[data-k=wd-es-ws]{grid-area:1/2/3/3}.es.t-work>[data-k=wd-es-wz]{grid-area:1/3/3/4;min-height:600px}.es.t-work>[data-k=wd-es-w7]{grid-column:1}.es.t-work>[data-k=wd-es-caw]{grid-column:2/4}
+.t-work .esaj>:last-child{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}.t-work .esli{grid-template-columns:1fr 1fr}.t-work .esth{width:84px;height:84px}.t-work .esth .exf{width:84px!important;height:84px!important}.t-work .esbm>div{height:410px}.t-work .esbm .exf{width:205px}.t-work .esbm .s-f .exf{right:-18px}.t-work .esbm .s-b .exf{left:-32px}.t-work .esbm .s-f button{right:84px}.t-work .esbm .s-b button{left:84px}}

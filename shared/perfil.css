@@ -55,3 +55,18 @@
 html.iv .pf-lv.dark{--bg:#1d4a53}
 .pf .pf-h3 h3,.pf-ac.pf-ac h3{font-family:var(--sans)}
 @media(min-width:761px) and (max-width:1180px){.pf-sf.pf-sf .pf-sn{margin:auto 0}}
+@media(min-width:761px) and (max-width:1080px){.pf-tb{width:auto}.pf-tb button{flex:1 1 auto;justify-content:center;gap:6px;padding:0 8px;font-size:14px;min-width:0}}
+/* ===== pantalla ancha (1500 px o más): lo esencial de cada parte cabe sin deslizar ===== */
+@media(min-width:1500px){
+.pf-pn{--alto:clamp(600px,calc((100vh - 240px)/var(--zm,1)),780px)}
+/* ficha: el cuerpo, las señales y, a la derecha, nivel y datos */
+.pf-hm{grid-template-rows:auto minmax(calc(var(--alto) - 400px),auto)}.pf-hm>.pbody{grid-area:1/1/3/6;min-height:var(--alto)}.pf-hm>.pbody .scan3{flex:1 1 0;height:auto;min-height:480px}.pf-hm>.pf-sy{grid-area:1/6/3/10}.pf-hm>.pf-id{grid-area:1/10/2/13}.pf-hm>.pf-sf{grid-area:2/10/3/13}.pf-hm>.pf-lo{grid-column:span 7}.pf-hm>.pf-ac{grid-column:span 5}
+.pf-sy .pf-ev{flex:1;align-content:space-evenly}.pf-id .pf-em{width:132px}.pf-id .pf-ix{gap:12px}.pf-id .pf-ix h2{font-size:26px}.pf-id.pf-id{gap:12px;justify-content:flex-start}.pf-ac .pf-a2{grid-template-columns:minmax(0,1fr);gap:14px;flex:1;align-content:space-evenly}.pf-ac .pf-nx{gap:14px}.pf-lo .pf-tl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}.pf-lo .pf-tl li::after{display:none}
+/* lectura */
+.pf-pn .pf-nd{margin:-6px 0 10px}.pf-pn [data-k=wd-pf-ax]{grid-area:1/1/3/6}.pf-pn [data-k=wd-pf-mo]{grid-area:1/6/2/9}.pf-pn [data-k=wd-pf-dy]{grid-area:1/9/2/13}.pf-pn .wg>:is([data-k=wd-pf-as],[data-k=wd-pf-th],[data-k=wd-pf-ho]){grid-column:span 4}.pf-pn .wg:has(>.pfz1)>:is(.pfz1,[data-k=wd-pf-as],[data-k=wd-pf-th],[data-k=wd-pf-ho]){grid-column:span 3}
+.pf-pn .wg:has(>[data-k=wd-pf-ax]){min-height:calc(var(--alto) - 26px)}.pf-pn .pfa{grid-area:2/6/3/9}.pf-pn .pfb{grid-area:2/9/3/13}.pf-pn .pfa:only-of-type{grid-area:2/6/3/13}.pf-ck{max-width:216px}.pf-as .q{font-size:22px}.pf-bb{max-height:270px}.pf-src{gap:8px}.pf-src span{padding:8px 11px}
+/* nivel */
+.pf-pn [data-k=wd-lv-p]{grid-column:span 8}.pf-pn [data-k=wd-lv-n]{grid-column:span 4}.pf-pn .pf-lv>svg{max-height:190px}.pf-pn [data-k=wd-lv-x] .pf-xp button{min-height:35px}.pf-pn :is([data-k=wd-lv-x],[data-k=wd-lv-h]).wd{grid-column:span 6}.pf-pn .pf-bd{gap:18px 12px}
+/* amigos */
+.pf-pn>.wg>:is([data-k=wd-co-yo],[data-k=wd-co-add],[data-k=wd-co-r]){grid-column:span 4}
+}
